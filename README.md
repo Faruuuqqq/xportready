@@ -105,3 +105,5 @@ Python / FastAPI / SQLAlchemy / Alembic · Next.js / React / TypeScript · Postg
 - [AWS demo Terraform](infrastructure/terraform/aws-demo/README.md)
 
 **Release candidate, not production-ready.** Live Gemini and Langfuse ingestion, independent legal and factuality review, verified email identity, malware scanning, production backup policies, dependency locks, image scans, long-running load/fault tests and a public deployment remain outstanding. No paid cloud resources have been provisioned. Use only synthetic data.
+
+Additional evaluation: a 20-case frozen developer-authored challenge set evaluates the unchanged advisor policy on new questions. Results are reported separately from the original 39-case development set. See [evaluation protocol](docs/evaluation.md) and [supply chain checks](docs/supply-chain.md).

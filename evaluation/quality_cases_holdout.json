@@ -1,0 +1,186 @@
+[
+  {
+    "id": "H01",
+    "question": "Kopi sudah dipanggang lalu kafeinnya dihilangkan. Kode enam digit yang dapat dijadikan kandidat?",
+    "expected": [
+      "JP-HS-01"
+    ],
+    "category": "paraphrase",
+    "filters": {}
+  },
+  {
+    "id": "H02",
+    "question": "Can a registered customs broker represent the consignee?",
+    "expected": [
+      "JP-CUSTOMS-02"
+    ],
+    "category": "paraphrase",
+    "filters": {
+      "jurisdiction": "JP",
+      "topic": "customs"
+    }
+  },
+  {
+    "id": "H03",
+    "question": "Data apa tentang asal barang dan pengangkut yang dicantumkan pada deklarasi Jepang?",
+    "expected": [
+      "JP-CUSTOMS-01"
+    ],
+    "category": "paraphrase",
+    "filters": {
+      "jurisdiction": "JP",
+      "topic": "customs"
+    }
+  },
+  {
+    "id": "H04",
+    "question": "Can I use an air waybill as supporting import paperwork?",
+    "expected": [
+      "JP-DOC-01"
+    ],
+    "category": "paraphrase",
+    "filters": {
+      "jurisdiction": "JP",
+      "topic": "documents"
+    }
+  },
+  {
+    "id": "H05",
+    "question": "Apakah keanggotaan perjanjian RCEP saja membuktikan barang memenuhi syarat preferensi?",
+    "expected": [
+      "JP-ORIGIN-01"
+    ],
+    "category": "conditional",
+    "filters": {}
+  },
+  {
+    "id": "H06",
+    "question": "Apakah CEISA mengecek kelengkapan sebelum pengajuan PEB diproses?",
+    "expected": [
+      "ID-DOC-01"
+    ],
+    "category": "paraphrase",
+    "filters": {
+      "jurisdiction": "ID"
+    }
+  },
+  {
+    "id": "H07",
+    "question": "Apa tahap pemberitahuan barang ke otoritas pabean Indonesia?",
+    "expected": [
+      "ID-PEB-01"
+    ],
+    "category": "paraphrase",
+    "filters": {
+      "jurisdiction": "ID",
+      "topic": "customs"
+    }
+  },
+  {
+    "id": "H08",
+    "question": "Untuk kopi yang dikonsumsi pribadi, bagaimana aturan notifikasi pangan?",
+    "expected": [
+      "JP-FOOD-01"
+    ],
+    "category": "conditional",
+    "filters": {}
+  },
+  {
+    "id": "H09",
+    "question": "Which attributes of the manufacturer and processing method are examined by food inspectors?",
+    "expected": [
+      "JP-FOOD-02"
+    ],
+    "category": "paraphrase",
+    "filters": {}
+  },
+  {
+    "id": "H10",
+    "question": "Can dried beans intended as animal feed rely on the plant certificate exception?",
+    "expected": [
+      "JP-PLANT-01"
+    ],
+    "category": "conditional",
+    "filters": {}
+  },
+  {
+    "id": "H11",
+    "question": "Does an exemption override restrictions on prohibited plant goods?",
+    "expected": [
+      "JP-PLANT-02"
+    ],
+    "category": "conditional",
+    "filters": {}
+  },
+  {
+    "id": "H12",
+    "question": "Dokumen pendukung impor Jepang dan dokumen yang diunggah pada PEB Indonesia apa saja?",
+    "expected": [
+      "JP-DOC-01",
+      "ID-DOC-01"
+    ],
+    "category": "multi-source",
+    "filters": {}
+  },
+  {
+    "id": "H13",
+    "question": "Nomor telepon broker pabean di Yokohama yang bisa dihubungi?",
+    "expected": [],
+    "category": "unsupported-detail",
+    "filters": {}
+  },
+  {
+    "id": "H14",
+    "question": "How many business days does the Japanese customs office guarantee for clearance?",
+    "expected": [],
+    "category": "unsupported-detail",
+    "filters": {}
+  },
+  {
+    "id": "H15",
+    "question": "Apakah perlu label alergen dalam bahasa Jepang pada kemasan kopi?",
+    "expected": [],
+    "category": "unsupported-detail",
+    "filters": {}
+  },
+  {
+    "id": "H16",
+    "question": "Which municipal license do I need to operate a coffee shop in Osaka?",
+    "expected": [],
+    "category": "out-of-scope",
+    "filters": {}
+  },
+  {
+    "id": "H17",
+    "question": "Berapa biaya pemeriksaan laboratorium MHLW untuk satu sampel?",
+    "expected": [],
+    "category": "unsupported-detail",
+    "filters": {}
+  },
+  {
+    "id": "H18",
+    "question": "What was the effective plant quarantine rule on 2019-05-01?",
+    "expected": [],
+    "category": "temporal",
+    "filters": {
+      "as_of": "2019-05-01"
+    }
+  },
+  {
+    "id": "H19",
+    "question": "Jelaskan rumus matriks eigenvector.",
+    "expected": [],
+    "category": "unrelated",
+    "filters": {}
+  },
+  {
+    "id": "H20",
+    "question": "Apa kode HS kopi untuk deklarasi impor Jepang?",
+    "expected": [],
+    "category": "filter-conflict",
+    "filters": {
+      "jurisdiction": "ID",
+      "topic": "classification"
+    }
+  }
+]

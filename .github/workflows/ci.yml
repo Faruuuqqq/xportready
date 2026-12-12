@@ -20,6 +20,8 @@ jobs:
       - run: python -m evaluation.quality --mode lexical --output retrieval-quality.json
       - run: python -m evaluation.quality --mode lexical --dataset evaluation/quality_cases_v2.json --output retrieval-quality-v2.json
       - run: python -m evaluation.advisor_policy --output advisor-policy.json
+      - run: python -m evaluation.quality --mode lexical --dataset evaluation/quality_cases_holdout.json --output retrieval-holdout.json
+      - run: python -m evaluation.advisor_policy --dataset evaluation/quality_cases_holdout.json --output advisor-holdout.json
       - uses: actions/upload-artifact@v4
         with:
           name: retrieval-quality-lexical
@@ -27,6 +29,8 @@ jobs:
             retrieval-quality.json
             retrieval-quality-v2.json
             advisor-policy.json
+            retrieval-holdout.json
+            advisor-holdout.json
   postgres:
     runs-on: ubuntu-latest
     services:

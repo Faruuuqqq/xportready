@@ -45,3 +45,7 @@ The second command uses temporary SQLite and disables external calls. Do not rep
 | Hybrid + rerank | 1.000 | .348 | .977 | .983 | .353 | 125.06 |
 
 [Offline advisor policy run 48952243256](https://github.com/Faruuuqqq/xportready/actions/runs/48952243256): 22/22 answerable non-abstentions, 14/17 negative abstentions. The related-source retrieval alone abstained on 6/17 negatives. These are distinct measurements; no claim-level factuality or independent validation is implied.
+
+## Additional frozen challenge set
+
+`quality_cases_holdout.json` contains 20 new cases (12 answerable, 8 without sufficient evidence). It was authored after the current coverage policy was fixed and is not used to adjust retrieval scores, thresholds or policy rules in the same change. It includes paraphrases, conditional rules, multi-source requests, unsupported regulatory details, temporal and filter-conflict cases. Both lexical retrieval and offline advisor decision are evaluated separately in CI. This is a developer-authored challenge set, not an independent blind evaluation or expert legal validation. Do not tune against it and continue calling it held-out; freeze it or version a new test set if tuning occurs. No live generation or claim-level entailment is measured.
