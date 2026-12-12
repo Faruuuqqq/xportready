@@ -14,6 +14,12 @@ XportReady brings shipment preparation, document intelligence and grounded regul
 
 > Release candidate for synthetic-data demonstrations. Not legal advice, customs clearance or regulatory certification. Public full-stack hosting and live Gemini verification are pending.
 
+## Product preview
+
+![Actual synthetic demo overview](docs/assets/screenshots/07-demo-overview.png)
+
+[View full screenshot gallery](docs/gallery.md)
+
 ## Product walkthrough
 
 | Prepare | Compare | Research | Review |
