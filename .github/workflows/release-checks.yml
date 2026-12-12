@@ -11,6 +11,10 @@ permissions:
   contents: read
 jobs:
   load:
+    strategy:
+      fail-fast: false
+      matrix:
+        vus: [10, 50, 100]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -50,11 +54,60 @@ jobs:
       - run: |
           mkdir -p benchmark-results
           chmod 777 benchmark-results
-          docker run --rm --network host -v "$PWD:/work" -w /work grafana/k6:1.2.3 run benchmarks/api-smoke.js
+          docker run --rm --network host -v "$PWD:/work" -w /work grafana/k6:1.2.3 run -e VUS=${{ matrix.vus }} benchmarks/api-smoke.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: k6-postgres-lexical
+          name: k6-postgres-lexical-${{ matrix.vus }}
+          path: benchmark-results/
+          if-no-files-found: warn
+  authenticated-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: xportready
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: xportready
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U xportready -d xportready"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready
+      XPORTREADY_AUTH: required
+      XPORTREADY_ORIGIN: http://127.0.0.1:8000
+      XPORTREADY_COOKIE_SECURE: "false"
+      XPORTREADY_ALLOW_REGISTRATION: "true"
+      XPORTREADY_RATE_LIMIT: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: alembic upgrade head
+      - run: |
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/xportready-api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/xportready-api.log
+          exit 1
+      - run: |
+          mkdir -p benchmark-results
+          chmod 777 benchmark-results
+          docker run --rm --network host -v "$PWD:/work" -w /work grafana/k6:1.2.3 run benchmarks/authenticated.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-authenticated-20
           path: benchmark-results/
           if-no-files-found: warn
   compose:
