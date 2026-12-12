@@ -4,6 +4,8 @@ from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
+from app.document_parser import LABELS, extract, parse_document
+from app import document_jobs
 from starlette.concurrency import run_in_threadpool
 import httpx
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
@@ -19,6 +21,7 @@ SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
 app=FastAPI(title='ExportReady',version='0.2.0',description='Local export readiness prototype; not official clearance or legal advice.')
 app.include_router(auth.router)
+app.include_router(document_jobs.router)
 app.middleware('http')(auth.project_access)
 
 def load(pid):
@@ -132,16 +135,6 @@ async def advisor(pid:str,body:Question):
     answer=await generate(body.question,p,hits)
     return {'mode':'llm' if answer else 'extractive','retrieval_mode':retrieval_mode,'answer':answer or '\n\n'.join(f"[{s['id']}] {s['text']}" for s in hits),'sources':hits,'notice':'Ringkasan sumber terkurasi; bukan keputusan kepatuhan. Verifikasi sumber terbaru.'}
 
-LABELS={'exporter':r'(?:exporter|eksportir|seller|penjual)','destination':r'(?:destination|tujuan|negara tujuan)','product':r'(?:product|produk|description)','net_weight_kg':r'(?:net weight|berat bersih|net weight kg)'}
-def extract(text):
-    out={}
-    for key,label in LABELS.items():
-        m=re.search(r'^\s*'+label+r'\s*(?:\(kg\))?\s*[:=]\s*([^\r\n]+)',text,re.I|re.M)
-        out[key]=m.group(1).strip() if m else ''
-    if out['net_weight_kg']:
-        m=re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*(?:kg)?\s*',out['net_weight_kg'],re.I)
-        out['net_weight_kg']=m.group(1) if m else ''
-    return out
 
 def compare(p):
     d=p['documents'];findings=[]
@@ -171,21 +164,12 @@ async def upload(pid:str,kind:Literal['invoice','packing'],file:UploadFile=File(
     if len(data)>5*1024*1024:raise HTTPException(413,'Maksimum 5 MB')
     suffix=Path(file.filename or '').suffix.lower()
     try:
-        pages=await run_in_threadpool(document_text.read_pages,data,suffix)
+        document=await run_in_threadpool(parse_document,data,Path(file.filename or 'document').name,suffix)
     except document_text.DocumentError as exc:
         raise HTTPException(400,str(exc))
     except Exception:
         raise HTTPException(400,'File tidak dapat dibaca')
-    fields={key:'' for key in LABELS}
-    evidence={}
-    for page in pages:
-        extracted=extract(page.text)
-        for key,value in extracted.items():
-            if value and not fields[key]:
-                fields[key]=value
-                evidence[key]={'page':page.number,'method':page.method,'value':value}
-    p['documents'][kind]={'filename':Path(file.filename or 'document').name,'fields':fields,'evidence':evidence,
-                          'note':'Ekstraksi otomatis belum memverifikasi keaslian; periksa nilai terhadap dokumen asli.'}
+    p['documents'][kind]=document
     save(p);return {'project':p,'findings':compare(p)}
 @app.put('/api/projects/{pid}/documents/{kind}/fields')
 def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):
