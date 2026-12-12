@@ -223,3 +223,5 @@ See [Terraform AWS demo](infrastructure/terraform/aws-demo/README.md). The modul
 ### Request body protection
 
 API mutation bodies are bounded before framework parsing: 64 KiB normally, 6 MiB including multipart overhead for invoice/packing uploads (existing 5 MiB file limit remains). The guard checks both declared length and accumulated ASGI chunks and times out after 30 seconds. Authenticated project access and rate limiting run before parsing. Failed authentication attempts on protected paths have an additional per-direct-peer quota when Redis limits are enabled. The latter is checked after session lookup, not a database DoS prevention mechanism. Public ingress must still enforce connection concurrency, timeout, and request size limits; bounded buffering does not cap aggregate process memory.
+
+See [recovery drills](docs/recovery.md) for PostgreSQL logical backup/restore, local originals and stale document-attempt fencing. CI uses synthetic data only. Production object-store recovery and crash timing remain separate verification work.

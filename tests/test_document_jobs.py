@@ -97,3 +97,37 @@ def test_jobs_account_scope(tmp_path,monkeypatch):
                 conn.execute(text("DELETE FROM document_jobs WHERE project_id IN (SELECT id FROM projects WHERE owner_id IN (SELECT id FROM accounts WHERE email=:e))"),{"e":email})
                 conn.execute(text("DELETE FROM projects WHERE owner_id IN (SELECT id FROM accounts WHERE email=:e)"),{"e":email})
                 conn.execute(text("DELETE FROM accounts WHERE email=:e"),{"e":email})
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"),reason="Requires migrated PostgreSQL")
+def test_stale_worker_attempt_fencing(tmp_path,monkeypatch):
+    from app.tasks import process_document,finish
+    monkeypatch.setenv("DATABASE_URL",os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("XPORTREADY_JOBS","true")
+    monkeypatch.setenv("XPORTREADY_AUTH","local")
+    monkeypatch.setenv("XPORTREADY_OBJECT_STORE","local")
+    monkeypatch.setenv("XPORTREADY_OBJECT_DIR",str(tmp_path))
+    monkeypatch.setattr(document_jobs,"submit",lambda *_:None)
+    with TestClient(app) as client:
+        pid=client.post("/api/projects",json={"name":"Recovery fixture","weight_kg":500}).json()["id"]
+        path=f"/api/projects/{pid}/document-jobs"
+        try:
+            j=client.post(path+"/invoice",files={"file":("invoice.txt",b"Exporter: Demo\nNet weight: 500 kg","text/plain")}).json()
+            jid=j["id"]
+            # Model a worker that acquired the job but died before finalizing.
+            with storage.engine().begin() as conn:
+                conn.execute(text("UPDATE document_jobs SET state='running',run_token='lost-worker',updated_at=now()-interval '6 minutes' WHERE id=:id"),{"id":jid})
+            retry=client.post(f"{path}/{jid}/retry")
+            assert retry.status_code==202 and retry.json()["attempt"]==2
+            process_document.run(jid,1)
+            finish(jid,1,"lost-worker","succeeded",result={"fields":{"exporter":"STALE"}})
+            assert client.get(f"{path}/{jid}").json()["state"]=="queued"
+            process_document.run(jid,2)
+            finish(jid,1,"lost-worker","failed",error="STALE")
+            result=client.get(f"{path}/{jid}").json()
+            assert result["state"]=="succeeded" and result["result"]["fields"]["exporter"]=="Demo"
+            assert client.post(f"{path}/{jid}/apply").status_code==200
+        finally:
+            with storage.engine().begin() as conn:
+                conn.execute(text("DELETE FROM document_jobs WHERE project_id=:pid"),{"pid":pid})
+                conn.execute(text("DELETE FROM projects WHERE id=:pid"),{"pid":pid})
