@@ -127,3 +127,5 @@ After opening `/` (sign in if authentication is enabled), use **Coba demo worksp
 ### Public portfolio tour (no account)
 
 `/demo` is a browser-only, resettable walkthrough, linked from `/welcome`. It uses a fixed synthetic shipment, local weight comparison, manual checklist and a curated evidence excerpt. It never calls backend API endpoints, sends questions to Gemini, creates a project or stores visitor data. This tour is explicitly a simulation, not live retrieval, OCR, LangGraph or regulatory assessment. The authenticated one-click demo in `/` remains the real backend workflow. Browser tests block every API request during the public tour.
+
+The landing page and browser-only tour also support a [static portfolio export](docs/portfolio-hosting.md), with a manually triggered GitHub Pages publishing workflow. CI tests the built repository-subpath site without a running API. No site has been published by this change; enable Pages and explicitly run the workflow to publish.

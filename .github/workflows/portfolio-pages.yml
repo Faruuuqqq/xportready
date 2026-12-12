@@ -1,0 +1,66 @@
+name: Portfolio preview (GitHub Pages)
+on:
+  push:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/portfolio-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_PORTFOLIO_ONLY: 'true'
+      NEXT_PUBLIC_PORTFOLIO_BASE_PATH: /xportready
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: touch out/.nojekyll
+      - run: npx playwright install --with-deps chromium
+      - name: Serve and test static output under repository base path
+        run: |
+          mkdir -p /tmp/xportready-preview
+          cp -a out /tmp/xportready-preview/xportready
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory /tmp/xportready-preview > /tmp/static-preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/xportready/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/static-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-portfolio-preview
+          path: frontend/out/
+          include-hidden-files: true
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          path: frontend/out
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build-preview
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: xportready-pages
+      cancel-in-progress: false
+    steps:
+      - name: Publish verified static preview
+        id: deployment
+        uses: actions/deploy-pages@v4

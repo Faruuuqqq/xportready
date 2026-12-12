@@ -1,2 +1,3 @@
 import Workspace from "./workspace";
-export default function Home() { return <Workspace/>; }
+import Welcome from "./welcome/page";
+export default function Home(){return process.env.NEXT_PUBLIC_PORTFOLIO_ONLY==="true"?<Welcome/>:<Workspace/>}
