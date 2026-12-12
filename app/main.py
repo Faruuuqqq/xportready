@@ -109,6 +109,31 @@ def create_project(body:ProjectInput,organization_id:str|None=None):
         storage.save_project(p,organization_id)
         return p
     return save(p)
+
+@app.post('/api/projects/demo',status_code=201)
+def create_demo():
+    """Create a new personal, synthetic project atomically; no external calls."""
+    p=ProjectInput(name='Demo · Priangan Coffee',dried='yes',weight_kg=500).model_dump()
+    p.update(id=uuid.uuid4().hex,origin='ID',destination='JP',hs_code='0901.11',demo=True,documents={})
+    p['requirements']=requirements(p)
+    for kind,weight in (('invoice',500),('packing',480)):
+        raw=f'SYNTHETIC DEMO — NOT A SHIPPING DOCUMENT\nExporter: Demo Coffee\nDestination: Japan\nProduct: Arabica green coffee\nNet weight: {weight} kg\n'.encode('utf-8')
+        p['documents'][kind]=parse_document(raw,'demo-'+kind+'.txt','.txt')
+    for r in p['requirements']:
+        if r['id']=='invoice':r['status']='documented'
+        elif r['id'] in {'packing','classification'}:r['status']='review'
+    return save(p)
+
+@app.get('/api/projects/{pid}/demo-files/{kind}')
+def demo_file(pid:str,kind:Literal['invoice','packing']):
+    p=load(pid)
+    if p.get('demo') is not True:raise HTTPException(404,'Demo file not found')
+    from fastapi.responses import PlainTextResponse
+    weight=500 if kind=='invoice' else 480
+    return PlainTextResponse(
+        f'SYNTHETIC DEMO — NOT A SHIPPING DOCUMENT\nExporter: Demo Coffee\nDestination: Japan\nProduct: Arabica green coffee\nNet weight: {weight} kg\n',
+        headers={'Content-Disposition':f'attachment; filename="demo-{kind}.txt"'})
+
 @app.get('/api/projects/{pid}')
 def get_project(pid:str): return load(pid)
 @app.patch('/api/projects/{pid}/requirements/{rid}')

@@ -110,3 +110,24 @@ test("welcome page and responsive workspace navigation",async({page},testInfo)=>
   await expect(page.getByRole("button",{name:"Buka navigasi"})).toHaveAttribute("aria-expanded","false");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
+
+
+test("one-click demo uses actual project data and preserves existing projects",async({page},testInfo)=>{
+  await page.goto("/");
+  const demoButton=page.locator(".sidebar .demo-button");
+  await expect(demoButton).toBeEnabled();
+  await demoButton.click();
+  await expect(page.getByRole("heading",{name:"Demo · Priangan Coffee",exact:true})).toBeVisible();
+  await expect(page.getByText("Workspace demo · Data sintetis",{exact:true})).toBeVisible();
+  const pid=await page.locator("#project-select").inputValue();
+  await page.getByRole("button",{name:"Documents",exact:true}).click();
+  await expect(page.getByText("Invoice: 500 | Packing list: 480",{exact:true})).toBeVisible();
+  const row=page.getByRole("row",{name:/Berat bersih/});
+  await expect(row).toContainText("500");await expect(row).toContainText("480");
+  const dl=page.waitForEvent("download");await page.getByRole("link",{name:"Packing list TXT",exact:true}).click();
+  expect((await dl).suggestedFilename()).toBe("demo-packing.txt");
+  await page.screenshot({path:testInfo.outputPath("06-demo-documents.png"),fullPage:true});
+  await demoButton.click();await expect(page.getByRole("heading",{name:"Demo · Priangan Coffee",exact:true})).toBeVisible();
+  expect(await page.locator("#project-select").inputValue()).toBe(pid);
+  await page.screenshot({path:testInfo.outputPath("07-demo-overview.png"),fullPage:true});
+});
