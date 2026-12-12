@@ -1,6 +1,6 @@
 export type Status = "pending" | "review" | "documented";
 export type Kind = "invoice" | "packing";
-export type View = "overview" | "requirements" | "documents" | "advisor" | "sources";
+export type View = "overview" | "requirements" | "documents" | "advisor" | "sources" | "assessments";
 export type Source = {id:string;authority:string;title:string;url:string;jurisdiction:string;topic:string;text:string;checked_on:string;score?:number};
 export type Requirement = {id:string;label:string;owner:string;source:string;detail:string;critical:boolean;status:Status};
 export type Fields = {exporter:string;destination:string;product:string;net_weight_kg:string};
@@ -11,7 +11,7 @@ export type Project = ProjectInput & {id:string;origin:string;destination:string
 export type Finding = {severity:"review"|"mismatch"|"match";field:string;message:string};
 export type Report = {project:Project;progress:number;open_requirements:Requirement[];findings:Finding[];notice:string};
 export type Session = {enabled:boolean;authenticated:boolean;email?:string};
-export type Answer = {mode:"abstain"|"llm"|"extractive";retrieval_mode?:string;answer:string;sources:Source[];notice?:string};
+export type Answer = {mode:"abstain"|"llm"|"extractive";retrieval_mode?:string;answer:string;sources:Source[];notice?:string;provenance?:{jurisdiction:string|null;topic:string|null;as_of:string|null;eligible_sources:number;corpus_sources:number;reranking:string;effectivity_verified:boolean;notice:string}};
 export class ApiError extends Error {
   constructor(public status:number, message:string) { super(message); }
 }
@@ -28,3 +28,7 @@ export const projectPath = (id:string) => "/projects/"+encodeURIComponent(id);
 
 export type DocumentJob = {id:string;project_id:string;kind:Kind;filename:string;sha256:string;state:"queued"|"running"|"succeeded"|"failed"|"applied";attempt:number;result:Document|null;error:string|null;created_at:string;updated_at:string};
 export type JobList = {enabled:boolean;jobs:DocumentJob[]};
+
+export type AssessmentGap={type:string;id:string;label:string;severity:"critical"|"review";reason:string;source_ids:string[];owner:string};
+export type AssessmentResult={project_name:string;hs_code_candidate:string;documentation_progress:number;critical_gaps:number;gaps:AssessmentGap[];evidence:Pick<Source,"id"|"title"|"authority"|"url"|"checked_on">[];notice:string;trace:string[];workflow_engine:string;generation_mode:string};
+export type AssessmentRun={id:string;project_id:string;state:"awaiting_review"|"reviewed"|"rejected";result:AssessmentResult;stale:boolean;review_note:string|null;created_at:string;reviewed_at:string|null};
