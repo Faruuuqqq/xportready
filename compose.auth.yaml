@@ -1,0 +1,8 @@
+# Optional local account profile. Use together with compose.postgres.yaml.
+services:
+  web:
+    environment:
+      XPORTREADY_AUTH: required
+      XPORTREADY_ORIGIN: http://localhost:8000
+      XPORTREADY_COOKIE_SECURE: "false"
+      XPORTREADY_ALLOW_REGISTRATION: "true"

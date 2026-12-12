@@ -3,7 +3,8 @@ import json, os, re, uuid, io
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from typing import Literal
-from app import storage, vector_search
+from app import storage, vector_search, auth
+from starlette.concurrency import run_in_threadpool
 import httpx
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
@@ -17,6 +18,8 @@ ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
 app=FastAPI(title='ExportReady',version='0.2.0',description='Local export readiness prototype; not official clearance or legal advice.')
+app.include_router(auth.router)
+app.middleware('http')(auth.project_access)
 
 def load(pid):
     p = storage.get_project(pid)
@@ -124,7 +127,7 @@ async def generate(question,p,hits):
 @app.post('/api/projects/{pid}/advisor')
 async def advisor(pid:str,body:Question):
     p=load(pid)
-    hits, retrieval_mode = vector_search.select_evidence(body.question, SOURCES, lambda: retrieve(body.question,p))
+    hits, retrieval_mode = await run_in_threadpool(vector_search.select_evidence, body.question, SOURCES, lambda: retrieve(body.question,p))
     if not hits:return {'mode':'abstain','retrieval_mode':retrieval_mode,'answer':'Bukti yang relevan tidak ditemukan dalam corpus terbatas. Konfirmasi kepada otoritas terkait.','sources':[]}
     answer=await generate(body.question,p,hits)
     return {'mode':'llm' if answer else 'extractive','retrieval_mode':retrieval_mode,'answer':answer or '\n\n'.join(f"[{s['id']}] {s['text']}" for s in hits),'sources':hits,'notice':'Ringkasan sumber terkurasi; bukan keputusan kepatuhan. Verifikasi sumber terbaru.'}

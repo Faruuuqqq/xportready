@@ -3,12 +3,14 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
 
 ROOT = Path(__file__).resolve().parents[1]
+current_owner = ContextVar("current_owner", default=None)
 
 
 def backend_name():
@@ -38,7 +40,7 @@ def sqlite():
 def get_project(pid):
     if backend_name() == "postgresql":
         with engine().connect() as conn:
-            return conn.execute(text("SELECT payload FROM projects WHERE id=:id"), {"id": pid}).scalar_one_or_none()
+            return conn.execute(text("SELECT payload FROM projects WHERE id=:id AND owner_id IS NOT DISTINCT FROM CAST(:owner AS text)"), {"id": pid, "owner": current_owner.get()}).scalar_one_or_none()
     with sqlite() as conn:
         row = conn.execute("SELECT payload FROM projects WHERE id=?", (pid,)).fetchone()
         return json.loads(row["payload"]) if row else None
@@ -47,7 +49,7 @@ def get_project(pid):
 def list_projects():
     if backend_name() == "postgresql":
         with engine().connect() as conn:
-            return list(conn.execute(text("SELECT payload FROM projects ORDER BY created_at DESC, id DESC")).scalars())
+            return list(conn.execute(text("SELECT payload FROM projects WHERE owner_id IS NOT DISTINCT FROM CAST(:owner AS text) ORDER BY created_at DESC, id DESC"), {"owner":current_owner.get()}).scalars())
     with sqlite() as conn:
         return [json.loads(row["payload"]) for row in conn.execute("SELECT payload FROM projects ORDER BY rowid DESC")]
 
@@ -56,10 +58,13 @@ def save_project(project):
     payload = json.dumps(project, ensure_ascii=False, allow_nan=False)
     if backend_name() == "postgresql":
         with engine().begin() as conn:
-            conn.execute(text("""
-                INSERT INTO projects(id,payload) VALUES (:id, CAST(:payload AS jsonb))
+            result = conn.execute(text("""
+                INSERT INTO projects(id,payload,owner_id) VALUES (:id, CAST(:payload AS jsonb), :owner)
                 ON CONFLICT(id) DO UPDATE SET payload=excluded.payload
-            """), {"id": project["id"], "payload": payload})
+                WHERE projects.owner_id IS NOT DISTINCT FROM excluded.owner_id
+            """), {"id": project["id"], "payload": payload, "owner":current_owner.get()})
+            if result.rowcount != 1:
+                raise PermissionError("Project ownership mismatch")
     else:
         with sqlite() as conn:
             conn.execute("INSERT INTO projects VALUES (?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload", (project["id"], payload))

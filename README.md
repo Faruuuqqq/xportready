@@ -8,7 +8,7 @@ A local, single-user portfolio prototype combining contextual export checklists,
 
 - Four six-digit coffee HS-code candidates from roast and decaffeination attributes.
 - Seven-item contextual checklist with authority, owner, source and user-recorded progress.
-- SQLite default or PostgreSQL JSONB project persistence; explicit Alembic migrations and pgvector extension. Multiple projects within one local workspace.
+- SQLite default or PostgreSQL JSONB persistence with Alembic migrations and pgvector. Optional PostgreSQL account mode with isolated project ownership, Argon2 password hashing and revocable sessions.
 - PDF (text-based) and TXT document extraction and editable fields.
 - Cross-document comparison of invoice and packing list, including shipment weight.
 - Seven curated public-source summaries with authority, jurisdiction, topic, review date and URL.
@@ -63,6 +63,16 @@ XPORTREADY_RETRIEVAL=hybrid python -m uvicorn app.main:app --host 127.0.0.1 --po
 
 The embedding model is a 384-dimensional multilingual MiniLM sentence transformer. First use downloads model weights; the optional profile requires network/cache access and more memory than the MVP. For a host-run API, expose PostgreSQL only on loopback through an explicit local override or use a separately managed database. The PostgreSQL-only overlay does not publish the database port or install embedding dependencies; add the hybrid overlay to opt in. Reindex whenever curated sources change. Hybrid retrieval combines lexical and dense ranks with reciprocal rank fusion; the advisor reports `retrieval_mode`, including `lexical_fallback` if the vector index is unavailable or stale. The initial cosine cutoff (0.55) is a hypothesis, not a validated legal relevance threshold. CI tests the actual pgvector SQL with deterministic synthetic vectors, not the downloaded model.
 
+### Optional local authentication
+
+```bash
+docker compose -f compose.yaml -f compose.postgres.yaml -f compose.auth.yaml up --build
+```
+
+Open http://localhost:8000 (the configured origin), then register a synthetic demo account. The server uses opaque HttpOnly/SameSite=Strict session cookies, hashed session tokens, eight-hour expiry and per-account PostgreSQL project ownership. Mutating authenticated endpoints require the configured Origin. The overlay deliberately uses non-Secure cookies for localhost HTTP only; never expose it publicly. To combine with hybrid retrieval, add `-f compose.hybrid.yaml` before the auth overlay.
+
+Existing anonymous projects remain anonymous and are **not** assigned to the first account; they are visible only in local mode. Back up your data before migrating. Organization roles, invitations, account recovery, email verification, MFA, distributed login throttling, TLS and public deployment hardening remain pending. Disabling registration only prevents new self-service accounts. For deployment, use a verified HTTPS origin, Secure cookies and external protections; this prototype is not production ready.
+
 ### Optional Gemini
 
 Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the environment, then restart the API. For Docker Compose, copy .env.example to .env and set the values. The backend never exposes the key to the browser. The model default in the example is gemini-2.5-flash; choose a model supported by your account.
@@ -110,7 +120,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 | Milestone | Scope | Status |
 |---|---|---|
 | v0.1 | Local assessment, documents, retrieval, tests | Implemented |
-| v0.2 | PostgreSQL, pgvector extension and migrations | Implemented; authentication and isolation pending |
+| v0.2 | PostgreSQL, pgvector, migrations, optional account isolation | Implemented; organization RBAC pending |
 | v0.3 | Optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented opt-in; model evaluation and legal version tracking pending |
 | v0.4 | OCR, object storage, Redis/Celery jobs and extraction evidence | Planned |
 | v0.5 | Controlled LangGraph workflows and human approval | Planned |
@@ -120,7 +130,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 
 - Indonesia to Japan, green or roasted coffee only; the six-digit HS candidate is not binding national tariff classification.
 - Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
-- No authentication, tenant isolation, OCR for scanned PDFs, file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
+- Account isolation is opt-in and per-user, not organization RBAC. No OCR for scanned PDFs, file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
 - Default retrieval is lexical. Optional hybrid retrieval requires the embedding extras, model weights, and a migrated/indexed PostgreSQL database. Learned-model performance is not independently evaluated. No agent runtime yet.
 - Uploaded files are parsed, not retained as originals; local extracted fields persist. Parsing is size/page-limited but not sandboxed.
 - Concurrent updates may overwrite project data. No production security or availability claim.
