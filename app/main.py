@@ -3,7 +3,7 @@ import json, os, re, uuid, io
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from typing import Literal
-from app import storage, vector_search, auth
+from app import storage, vector_search, auth, document_text
 from starlette.concurrency import run_in_threadpool
 import httpx
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
@@ -171,15 +171,21 @@ async def upload(pid:str,kind:Literal['invoice','packing'],file:UploadFile=File(
     if len(data)>5*1024*1024:raise HTTPException(413,'Maksimum 5 MB')
     suffix=Path(file.filename or '').suffix.lower()
     try:
-        if suffix=='.pdf' and data.startswith(b'%PDF'):
-            pdf=PdfReader(io.BytesIO(data));
-            if len(pdf.pages)>50:raise HTTPException(400,'Maksimum 50 halaman')
-            text='\n'.join(page.extract_text() or '' for page in pdf.pages)
-        elif suffix=='.txt':text=data.decode('utf-8')
-        else:raise HTTPException(400,'Gunakan PDF berbasis teks atau TXT')
-    except HTTPException:raise
-    except Exception:raise HTTPException(400,'File tidak dapat dibaca')
-    p['documents'][kind]={'filename':Path(file.filename or 'document').name,'fields':extract(text),'note':'Ekstraksi berbasis label; periksa dan koreksi. PDF scan belum mendukung OCR.'}
+        pages=await run_in_threadpool(document_text.read_pages,data,suffix)
+    except document_text.DocumentError as exc:
+        raise HTTPException(400,str(exc))
+    except Exception:
+        raise HTTPException(400,'File tidak dapat dibaca')
+    fields={key:'' for key in LABELS}
+    evidence={}
+    for page in pages:
+        extracted=extract(page.text)
+        for key,value in extracted.items():
+            if value and not fields[key]:
+                fields[key]=value
+                evidence[key]={'page':page.number,'method':page.method,'value':value}
+    p['documents'][kind]={'filename':Path(file.filename or 'document').name,'fields':fields,'evidence':evidence,
+                          'note':'Ekstraksi otomatis belum memverifikasi keaslian; periksa nilai terhadap dokumen asli.'}
     save(p);return {'project':p,'findings':compare(p)}
 @app.put('/api/projects/{pid}/documents/{kind}/fields')
 def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):
@@ -189,7 +195,12 @@ def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):
     w=fields['net_weight_kg']
     if w and not re.fullmatch(r'\d+(?:\.\d+)?',w):raise HTTPException(422,'Berat harus angka desimal positif dalam kg')
     if w and Decimal(w)<=0:raise HTTPException(422,'Berat harus positif')
-    p['documents'][kind]['fields']=fields;save(p);return {'project':p,'findings':compare(p)}
+    document=p['documents'][kind]
+    evidence=document.setdefault('evidence',{})
+    for key,value in fields.items():
+        if document['fields'].get(key)!=value:
+            evidence[key]={'page':None,'method':'manual','value':value}
+    document['fields']=fields;save(p);return {'project':p,'findings':compare(p)}
 @app.get('/api/projects/{pid}/report')
 def report(pid:str):
     p=load(pid);findings=compare(p);done=sum(r['status']=='documented' for r in p['requirements'])

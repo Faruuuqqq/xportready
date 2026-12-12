@@ -9,7 +9,7 @@ A local, single-user portfolio prototype combining contextual export checklists,
 - Four six-digit coffee HS-code candidates from roast and decaffeination attributes.
 - Seven-item contextual checklist with authority, owner, source and user-recorded progress.
 - SQLite default or PostgreSQL JSONB persistence with Alembic migrations and pgvector. Optional PostgreSQL account mode with isolated project ownership, Argon2 password hashing and revocable sessions.
-- PDF (text-based) and TXT document extraction and editable fields.
+- PDF and TXT extraction with editable fields, field-level page/method provenance, and opt-in Tesseract OCR for scanned PDF pages.
 - Cross-document comparison of invoice and packing list, including shipment weight.
 - Seven curated public-source summaries with authority, jurisdiction, topic, review date and URL.
 - Offline TF-IDF retrieval, source citations and an abstention path. Optional multilingual sentence-transformer embeddings stored in pgvector with cosine search and reciprocal rank fusion.
@@ -85,6 +85,10 @@ Open http://localhost:8000 (the configured origin), then register a synthetic de
 
 Existing anonymous projects remain anonymous and are **not** assigned to the first account; they are visible only in local mode. Back up your data before migrating. Organization roles, invitations, account recovery, email verification, MFA, distributed login throttling, TLS and public deployment hardening remain pending. Disabling registration only prevents new self-service accounts. For deployment, use a verified HTTPS origin, Secure cookies and external protections; this prototype is not production ready.
 
+### Optional scanned PDF OCR
+
+Add `-f compose.ocr.yaml` to your chosen Compose profiles (before or after the frontend overlay). It installs Tesseract English/Indonesian, Pillow and PDFium. OCR applies only to pages without a text layer. The limit is five OCR pages per upload, with a 12-second timeout per page, bounded raster size and the existing 5 MB/50-page file limits. The API reports page and extraction method for each recognized field, and manual edits are labeled separately. These are field candidates, not authentic document verification. Mixed pages with an incomplete embedded text layer may require manual correction. OCR is synchronous inside a bounded worker-thread call; Redis/Celery and stronger file isolation remain planned.
+
 ### Optional Gemini
 
 Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the environment, then restart the API. For Docker Compose, copy .env.example to .env and set the values. The backend never exposes the key to the browser. The model default in the example is gemini-2.5-flash; choose a model supported by your account.
@@ -134,7 +138,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 | v0.1 | Local assessment, documents, retrieval, tests | Implemented |
 | v0.2 | PostgreSQL, pgvector, migrations, optional account isolation | Implemented; organization RBAC pending |
 | v0.3 | Next.js workspace, optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented; learned model evaluation and legal version tracking pending |
-| v0.4 | OCR, object storage, Redis/Celery jobs and extraction evidence | Planned |
+| v0.4 | Optional OCR and extraction evidence | Implemented foundation; background jobs and object storage pending |
 | v0.5 | Controlled LangGraph workflows and human approval | Planned |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
 
@@ -146,7 +150,7 @@ From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx 
 
 - Indonesia to Japan, green or roasted coffee only; the six-digit HS candidate is not binding national tariff classification.
 - Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
-- Account isolation is opt-in and per-user, not organization RBAC. No OCR for scanned PDFs, file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
+- Account isolation is opt-in and per-user, not organization RBAC. Optional OCR handles blank-text scanned PDF pages; no file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
 - Default retrieval is lexical. Optional hybrid retrieval requires the embedding extras, model weights, and a migrated/indexed PostgreSQL database. Learned-model performance is not independently evaluated. No agent runtime yet.
 - Uploaded files are parsed, not retained as originals; local extracted fields persist. Parsing is size/page-limited but not sandboxed.
 - Concurrent updates may overwrite project data. No production security or availability claim.

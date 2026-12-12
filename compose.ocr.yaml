@@ -1,0 +1,8 @@
+# Optional scanned-PDF extraction; works with the existing database profiles.
+services:
+  web:
+    build:
+      args:
+        INSTALL_OCR: "true"
+    environment:
+      XPORTREADY_OCR: "true"

@@ -1,6 +1,8 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements.txt requirements-embeddings.txt .
+COPY requirements.txt requirements-embeddings.txt requirements-ocr.txt ./
+ARG INSTALL_OCR=false
+RUN if [ "$INSTALL_OCR" = "true" ]; then apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-ind && rm -rf /var/lib/apt/lists/* && pip install --no-cache-dir -r requirements-ocr.txt; fi
 ARG INSTALL_EMBEDDINGS=false
 RUN if [ "$INSTALL_EMBEDDINGS" = "true" ]; then pip install --no-cache-dir -r requirements-embeddings.txt; else pip install --no-cache-dir -r requirements.txt; fi
 COPY . .
