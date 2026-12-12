@@ -24,7 +24,7 @@ Run the typed frontend with the existing FastAPI backend:
 docker compose -f compose.yaml -f compose.postgres.yaml -f compose.auth.yaml -f compose.frontend.yaml up --build
 ```
 
-Open **http://localhost:3000**. Register a synthetic demo account. To enable hybrid retrieval, add `-f compose.hybrid.yaml` before the auth/frontend overlays. The frontend overlay sets the allowed mutation Origin to localhost:3000 and preserves same-origin cookies through a Next.js API rewrite. With that overlay, use the Next.js workspace for authenticated mutations rather than the legacy dashboard at port 8000. For local development without Docker, start the Python backend at 127.0.0.1:8000, then run `npm install` and `npm run dev` in `frontend/`. If auth is enabled, configure the backend Origin to http://localhost:3000 and local HTTP cookie settings. Node.js 22 recommended. The API target is configured by API_UPSTREAM at build time for the container.
+Open **http://localhost:3000**. Register a synthetic demo account. To enable hybrid retrieval, add `-f compose.hybrid.yaml` before the auth/frontend overlays. The frontend overlay sets the allowed mutation Origin to localhost:3000 and preserves same-origin cookies through a Next.js API rewrite. With that overlay, use the Next.js workspace for authenticated mutations rather than the legacy dashboard at port 8000. For local development without Docker, start the Python backend at 127.0.0.1:8000, then run `npm ci` and `npm run dev` in `frontend/`. If auth is enabled, configure the backend Origin to http://localhost:3000 and local HTTP cookie settings. Node.js 22 recommended. The API target is configured by API_UPSTREAM at build time for the container.
 
 The UI is a local prototype, not a hardened public deployment.
 
@@ -173,7 +173,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 
 ## Frontend checks
 
-From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx playwright install chromium`, and `npm run test:e2e` (Python backend dependencies also required). The browser test starts a dedicated local FastAPI/SQLite instance and verifies project creation, checklist update, document upload, citation retrieval and report download. Do not run it against real customer data. A separate authenticated PostgreSQL browser scenario covers organization creation, adding a viewer, shared projects, read-only controls and membership revocation. Run it only against a disposable migrated database by setting E2E_AUTH_DATABASE_URL; the test leaves synthetic records. A committed npm lockfile is still pending.
+From `frontend/`, run `npm ci`, `npm run typecheck`, `npm run build`, `npx playwright install chromium`, and `npm run test:e2e` (Python backend dependencies also required). The browser test starts a dedicated local FastAPI/SQLite instance and verifies project creation, checklist update, document upload, citation retrieval and report download. Do not run it against real customer data. A separate authenticated PostgreSQL browser scenario covers organization creation, adding a viewer, shared projects, read-only controls and membership revocation. Run it only against a disposable migrated database by setting E2E_AUTH_DATABASE_URL; the test leaves synthetic records. A committed npm lockfile is now available; use npm ci.
 
 ## Limitations
 

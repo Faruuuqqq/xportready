@@ -26,20 +26,13 @@ jobs:
       - run: |
           python -m venv /tmp/xportready-lock
           /tmp/xportready-lock/bin/pip install -r requirements.txt
-          /tmp/xportready-lock/bin/pip freeze > requirements.lock.txt
+          /tmp/xportready-lock/bin/pip freeze > /tmp/resolved-python.txt
+          grep -v '^#' requirements.lock.txt | diff - /tmp/resolved-python.txt
           /tmp/xportready-lock/bin/pip check
-      - run: npm install --prefix frontend --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Emit resolved public package metadata for review
-        run: |
-          echo LOCK_PY_BEGIN
-          cat requirements.lock.txt
-          echo LOCK_PY_END
-          echo LOCK_NPM_BEGIN
-          python -c 'import json; print(json.dumps(json.load(open("frontend/package-lock.json")),separators=(",",":")))'
-          echo LOCK_NPM_END
+      - run: npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
       - uses: actions/upload-artifact@v4
         with:
-          name: resolved-dependency-locks
+          name: verified-dependency-locks
           path: |
             requirements.lock.txt
             frontend/package-lock.json

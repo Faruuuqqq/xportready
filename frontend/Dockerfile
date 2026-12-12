@@ -1,7 +1,7 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /web
 COPY package*.json ./
-RUN npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY . .
 ARG API_UPSTREAM=http://web:8000
 ENV API_UPSTREAM=$API_UPSTREAM NEXT_TELEMETRY_DISABLED=1
