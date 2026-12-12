@@ -8,7 +8,7 @@
 ![Static portfolio build](https://github.com/Faruuuqqq/xportready/actions/workflows/portfolio-pages.yml/badge.svg?branch=main)
 ![HTTPS staging](https://github.com/Faruuuqqq/xportready/actions/workflows/staging-check.yml/badge.svg?branch=main)
 
-[Try locally](#quick-start) · [Product screenshots](docs/gallery.md) · [Engineering case study](docs/case-study.md) · [Evaluation](docs/evaluation.md)
+[Try the public interactive demo](https://faruuuqqq.github.io/demos/xportready/) · [Run full stack locally](#quick-start) · [Product screenshots](docs/gallery.md) · [Engineering case study](docs/case-study.md) · [Evaluation](docs/evaluation.md)
 
 XportReady brings shipment preparation, document intelligence and grounded regulatory research into a single collaborative workspace. Its initial scope is green and roasted coffee shipped from Indonesia to Japan. Built as a full-stack engineering portfolio project, it prioritizes traceable evidence, explicit uncertainty and human review over automated compliance claims.
 
@@ -157,7 +157,7 @@ Add the jobs overlay for private document processing; hybrid/rerank overlays for
 
 ## Project status
 
-Full-stack prototype, browser-only tour, local observability, Kubernetes, static build and HTTPS staging are implemented and tested. No paid cloud resources have been provisioned. Remaining work includes public publication, live Gemini/managed tracing validation, independent legal and claim-level review, verified identity, malware scanning, remaining dependency/advisory review, and repeatable dedicated-runner performance testing.
+Full-stack prototype, browser-only tour, local observability, Kubernetes, static build and HTTPS staging are implemented and tested. No paid cloud resources have been provisioned. Remaining work includes public full-stack deployment, live Gemini/managed tracing validation, independent legal and claim-level review, verified identity, malware scanning, remaining dependency/advisory review, and repeatable dedicated-runner performance testing.
 
 **Author:** Achmad Faruq Mahdison · [GitHub](https://github.com/Faruuuqqq)
 
