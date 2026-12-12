@@ -56,11 +56,12 @@ def fetch_page(url,sources):
                 if len(body)>MAX_BYTES:raise ValueError("Page exceeds size limit")
             return normalize_html(body.decode(response.encoding or "utf-8",errors="replace"))
 
-def record(url,normalized,sources):
+def record(url,normalized,sources,connection=None):
     if not allowed_url(url,sources):raise ValueError("URL not in curated source allowlist")
     if not normalized or len(normalized)>MAX_TEXT:raise ValueError("Invalid page text")
     digest=hashlib.sha256(normalized.encode()).hexdigest()
-    with storage.engine().begin() as conn:
+    from contextlib import nullcontext
+    with (nullcontext(connection) if connection is not None else storage.engine().begin()) as conn:
         conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:url))"),{"url":url})
         latest=conn.execute(text("""
             SELECT id,content_hash FROM regulation_observations WHERE source_url=:url ORDER BY id DESC LIMIT 1

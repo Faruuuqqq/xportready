@@ -45,7 +45,8 @@ def check_source(sid,sources,trigger="scheduled",fetcher=None):
         error=None
         try:
             normalized=fetcher(url,sources)
-            outcome=watch.record(url,normalized,sources)
+            with conn.begin_nested():
+                outcome=watch.record(url,normalized,sources,connection=conn)
         except Exception as exc:
             outcome="failed"
             error=type(exc).__name__[:100]

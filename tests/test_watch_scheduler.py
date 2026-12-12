@@ -51,3 +51,34 @@ def test_checks_and_project_reviews(monkeypatch):
             for pid in ids:conn.execute(text("DELETE FROM projects WHERE id=:pid"),{"pid":pid})
             conn.execute(text("DELETE FROM regulation_checks WHERE source_url=:url"),{"url":url})
             conn.execute(text("DELETE FROM regulation_observations WHERE source_url=:url"),{"url":url})
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"),reason="Requires migrated PostgreSQL")
+def test_review_cross_account(monkeypatch):
+    import uuid
+    monkeypatch.setenv("DATABASE_URL",os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("XPORTREADY_AUTH","required")
+    monkeypatch.setenv("XPORTREADY_ORIGIN","http://testserver")
+    monkeypatch.setenv("XPORTREADY_COOKIE_SECURE","false")
+    url=SOURCES[0]["url"]
+    emails=[uuid.uuid4().hex+"@example.test" for _ in range(2)]
+    try:
+        scheduler.check_source("JP-HS-01",SOURCES,"manual",lambda *_:"first")
+        scheduler.check_source("JP-HS-01",SOURCES,"manual",lambda *_:"second")
+        with TestClient(app,headers={"Origin":"http://testserver"}) as a, TestClient(app,headers={"Origin":"http://testserver"}) as b:
+            for c,email in zip((a,b),emails):
+                assert c.post("/api/auth/register",json={"email":email,"password":"synthetic-password"}).status_code==201
+            p=a.post("/api/projects",json={"name":"private","weight_kg":5}).json()
+            path=f"/api/projects/{p['id']}/regulation-watch"
+            item=next(s for s in a.get(path).json()["sources"] if s["url"]==url)
+            assert b.get(path).status_code==404
+            review=path+"/"+str(item["observation_id"])+"/review"
+            assert b.post(review,json={"note":"unauthorized"}).status_code==404
+            assert a.post(review,json={"note":"Read source"}).status_code==200
+    finally:
+        with storage.engine().begin() as conn:
+            for email in emails:
+                conn.execute(text("DELETE FROM projects WHERE owner_id IN (SELECT id FROM accounts WHERE email=:email)"),{"email":email})
+                conn.execute(text("DELETE FROM accounts WHERE email=:email"),{"email":email})
+            conn.execute(text("DELETE FROM regulation_checks WHERE source_url=:url"),{"url":url})
+            conn.execute(text("DELETE FROM regulation_observations WHERE source_url=:url"),{"url":url})

@@ -55,6 +55,6 @@ services:
       DATABASE_URL: postgresql+psycopg://xportready:${POSTGRES_PASSWORD:-local-development-only}@db:5432/xportready
       CELERY_BROKER_URL: redis://redis:6379/0
       XPORTREADY_OCR: "true"
-    command: ["sh", "-c", "python -m scripts.wait_for_jobs && exec celery -A app.tasks:celery_app worker --loglevel=INFO --concurrency=1 --uid=nobody"]
+    command: ["sh", "-c", "python -m scripts.wait_for_jobs && exec celery -A app.tasks:celery_app worker -Q celery --loglevel=INFO --concurrency=1 --uid=nobody"]
 volumes:
   seaweeddata:
