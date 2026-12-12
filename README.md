@@ -87,7 +87,11 @@ Existing anonymous projects remain anonymous and are **not** assigned to the fir
 
 ### Optional scanned PDF OCR
 
-Add `-f compose.ocr.yaml` to your chosen Compose profiles (before or after the frontend overlay). It installs Tesseract English/Indonesian, Pillow and PDFium. OCR applies only to pages without a text layer. The limit is five OCR pages per upload, with a 12-second timeout per page, bounded raster size and the existing 5 MB/50-page file limits. The API reports page and extraction method for each recognized field, and manual edits are labeled separately. These are field candidates, not authentic document verification. Mixed pages with an incomplete embedded text layer may require manual correction. OCR is synchronous inside a bounded worker-thread call; Redis/Celery and stronger file isolation remain planned.
+Add `-f compose.ocr.yaml` to your chosen Compose profiles (before or after the frontend overlay). It installs Tesseract English/Indonesian, Pillow and PDFium. OCR applies only to pages without a text layer. The limit is five OCR pages per upload, with a 12-second timeout per page, bounded raster size and the existing 5 MB/50-page file limits. The API reports page and extraction method for each recognized field, and manual edits are labeled separately. These are field candidates, not authentic document verification. Mixed pages with an incomplete embedded text layer may require manual correction. Synchronous upload remains available; the optional jobs profile runs OCR in a separate worker. Stronger file isolation remains planned.
+
+### Asynchronous document processing (PostgreSQL, Redis, Celery, MinIO)
+
+Add `-f compose.jobs.yaml` after the PostgreSQL overlay. The profile starts a private MinIO bucket, Redis and an OCR-enabled Celery worker. All ports for Redis and MinIO remain internal. Credentials are demo defaults only. Upload originals through the project-scoped job API, poll status, review extraction results and explicitly apply them to the project. A stale result is rejected if the target document was changed meanwhile. Failed jobs can be retried up to five attempts; queued/running jobs may be retried after five minutes. The worker retries transient storage reads twice. Job state is in PostgreSQL, not a Redis result backend. Original files are retained privately with SHA-256 verification; there is no automatic retention/deletion policy yet, so use synthetic files only. Redis persistence, outbox-based delivery, malware scanning and production bucket policies are pending. The previous synchronous upload endpoint remains available.
 
 ### Optional Gemini
 
@@ -138,7 +142,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 | v0.1 | Local assessment, documents, retrieval, tests | Implemented |
 | v0.2 | PostgreSQL, pgvector, migrations, optional account isolation | Implemented; organization RBAC pending |
 | v0.3 | Next.js workspace, optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented; learned model evaluation and legal version tracking pending |
-| v0.4 | Optional OCR and extraction evidence | Implemented foundation; background jobs and object storage pending |
+| v0.4 | OCR, extraction evidence, Redis/Celery jobs, private S3-compatible storage | Implemented; integration testing pending |
 | v0.5 | Controlled LangGraph workflows and human approval | Planned |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
 
@@ -152,5 +156,5 @@ From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx 
 - Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
 - Account isolation is opt-in and per-user, not organization RBAC. Optional OCR handles blank-text scanned PDF pages; no file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
 - Default retrieval is lexical. Optional hybrid retrieval requires the embedding extras, model weights, and a migrated/indexed PostgreSQL database. Learned-model performance is not independently evaluated. No agent runtime yet.
-- Uploaded files are parsed, not retained as originals; local extracted fields persist. Parsing is size/page-limited but not sandboxed.
-- Concurrent updates may overwrite project data. No production security or availability claim.
+- Synchronous uploads are parsed without retaining originals. The asynchronous profile retains private originals; no automatic retention policy. Parsing is size/page-limited but not fully sandboxed.
+- Project mutations are serialized; stale asynchronous document results require a new upload. No production security or availability claim.

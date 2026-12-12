@@ -36,6 +36,13 @@ def save(p):
     return p
 
 
+def mutate(pid,change):
+    p=storage.mutate_project(pid,change)
+    if p is None:
+        raise HTTPException(404,'Project tidak ditemukan')
+    return p
+
+
 class ProjectInput(BaseModel):
     name:str=Field(min_length=1,max_length=100)
     roast:Literal['green','roasted']='green'
@@ -93,11 +100,13 @@ def create_project(body:ProjectInput):
 def get_project(pid:str): return load(pid)
 @app.patch('/api/projects/{pid}/requirements/{rid}')
 def status(pid:str,rid:str,body:StatusInput):
-    p=load(pid)
-    for r in p['requirements']:
-        if r['id']==rid:
-            r['status']=body.status;return save(p)
-    raise HTTPException(404,'Requirement tidak ditemukan')
+    def change(p):
+        for r in p['requirements']:
+            if r['id']==rid:
+                r['status']=body.status
+                return
+        raise HTTPException(404,'Requirement tidak ditemukan')
+    return mutate(pid,change)
 
 CORPUS=[s['title']+' '+s['topic']+' '+s['text'] for s in SOURCES]
 VECTORIZER=TfidfVectorizer(ngram_range=(1,2),sublinear_tf=True)
@@ -169,8 +178,8 @@ async def upload(pid:str,kind:Literal['invoice','packing'],file:UploadFile=File(
         raise HTTPException(400,str(exc))
     except Exception:
         raise HTTPException(400,'File tidak dapat dibaca')
-    p['documents'][kind]=document
-    save(p);return {'project':p,'findings':compare(p)}
+    p=mutate(pid,lambda current:current['documents'].__setitem__(kind,document))
+    return {'project':p,'findings':compare(p)}
 @app.put('/api/projects/{pid}/documents/{kind}/fields')
 def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):
     p=load(pid)
@@ -179,12 +188,17 @@ def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):
     w=fields['net_weight_kg']
     if w and not re.fullmatch(r'\d+(?:\.\d+)?',w):raise HTTPException(422,'Berat harus angka desimal positif dalam kg')
     if w and Decimal(w)<=0:raise HTTPException(422,'Berat harus positif')
-    document=p['documents'][kind]
-    evidence=document.setdefault('evidence',{})
-    for key,value in fields.items():
-        if document['fields'].get(key)!=value:
-            evidence[key]={'page':None,'method':'manual','value':value}
-    document['fields']=fields;save(p);return {'project':p,'findings':compare(p)}
+    def change(current):
+        if kind not in current['documents']:
+            raise HTTPException(404,'Upload dokumen terlebih dahulu')
+        document=current['documents'][kind]
+        evidence=document.setdefault('evidence',{})
+        for key,value in fields.items():
+            if document['fields'].get(key)!=value:
+                evidence[key]={'page':None,'method':'manual','value':value}
+        document['fields']=fields
+    p=mutate(pid,change)
+    return {'project':p,'findings':compare(p)}
 @app.get('/api/projects/{pid}/report')
 def report(pid:str):
     p=load(pid);findings=compare(p);done=sum(r['status']=='documented' for r in p['requirements'])

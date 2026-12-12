@@ -68,3 +68,28 @@ def save_project(project):
     else:
         with sqlite() as conn:
             conn.execute("INSERT INTO projects VALUES (?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload", (project["id"], payload))
+
+
+def mutate_project(pid, change):
+    """Serialize read/modify/write updates, including concurrent document application."""
+    if backend_name() == "postgresql":
+        with engine().begin() as conn:
+            p=conn.execute(text("""
+                SELECT payload FROM projects WHERE id=:id
+                AND owner_id IS NOT DISTINCT FROM CAST(:owner AS text) FOR UPDATE
+            """),{"id":pid,"owner":current_owner.get()}).scalar_one_or_none()
+            if p is None:
+                return None
+            change(p)
+            conn.execute(text("UPDATE projects SET payload=CAST(:payload AS jsonb) WHERE id=:id"),
+                         {"id":pid,"payload":json.dumps(p,ensure_ascii=False,allow_nan=False)})
+            return p
+    with sqlite() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row=conn.execute("SELECT payload FROM projects WHERE id=?",(pid,)).fetchone()
+        if row is None:
+            return None
+        p=json.loads(row["payload"])
+        change(p)
+        conn.execute("UPDATE projects SET payload=? WHERE id=?",(json.dumps(p,ensure_ascii=False,allow_nan=False),pid))
+        return p
