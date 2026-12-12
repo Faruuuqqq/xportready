@@ -46,7 +46,7 @@ def build_report(state:AssessmentState):
     p=state["project"]
     evidence=state["evidence"]
     report={"project_name":p["name"],"hs_code_candidate":p["hs_code"],
-            "documentation_progress":round(100*sum(r["status"]=="documented" for r in p["requirements"])/max(1,len(p["requirements"])),
+            "documentation_progress":round(100*sum(r["status"]=="documented" for r in p["requirements"])/max(1,len(p["requirements"]))),
             "critical_gaps":sum(g["severity"]=="critical" for g in gaps),
             "gaps":gaps,
             "evidence":[{k:s.get(k) for k in ("id","authority","title","url","checked_on","version","review_status")} for s in evidence],
