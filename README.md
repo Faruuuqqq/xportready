@@ -211,3 +211,7 @@ Add `-f compose.security.yaml` after the PostgreSQL/auth/jobs overlays. It disab
 ### Release engineering checks
 
 The release-checks workflow runs a k6 baseline against a disposable PostgreSQL instance (10 VUs, 30 seconds, lexical/extractive, no Gemini, no auth/rate limiting), a lightweight Compose API/Prometheus/Grafana/Jaeger smoke test, and report-only Python/Node advisory scans. Thresholds: p95 <300 ms, HTTP and business failure rates <1%. Reports are uploaded as artifacts. Do not run the load script on a public or real data deployment. Scans are intentionally non-blocking while dependencies are assessed; a green workflow is not evidence of zero vulnerabilities.
+
+### Local Kubernetes profile
+
+See [infrastructure/kubernetes](infrastructure/kubernetes/README.md) for a disposable kind cluster with PostgreSQL, Redis, a single API replica and Next.js frontend. Internal ClusterIP services only, no cloud resources or public ingress. The release workflow builds and loads both images and checks the rollout and unauthenticated access rejection. This profile omits OCR workers, object storage, scheduled monitoring and learned retrieval. Production orchestration and Terraform are separate follow-up work; do not use local HTTP cookies in a public environment.

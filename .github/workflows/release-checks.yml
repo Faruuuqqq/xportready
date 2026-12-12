@@ -115,3 +115,34 @@ jobs:
             python-audit.json
             node-audit.json
           if-no-files-found: warn
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: xportready
+      - run: docker build -t xportready-api:local .
+      - run: docker build --build-arg API_UPSTREAM=http://web:8000 -t xportready-frontend:local frontend
+      - run: kind load docker-image --name xportready xportready-api:local xportready-frontend:local
+      - run: |
+          kubectl apply -f infrastructure/kubernetes/namespace.yaml
+          kubectl -n xportready create secret generic app-secrets --from-literal=POSTGRES_PASSWORD=synthetic-ci-only --from-literal=DATABASE_URL=postgresql+psycopg://xportready:synthetic-ci-only@db:5432/xportready
+          kubectl apply -k infrastructure/kubernetes
+          kubectl -n xportready rollout status deployment/db --timeout=180s
+          kubectl -n xportready rollout status deployment/redis --timeout=180s
+          kubectl -n xportready rollout status deployment/api --timeout=180s
+          kubectl -n xportready rollout status deployment/frontend --timeout=180s
+      - run: |
+          kubectl -n xportready port-forward svc/frontend 3000:3000 >/tmp/port-forward.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/api/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/projects)" = 401
+      - if: always()
+        run: |
+          kubectl -n xportready get pods,svc,pvc
+          kubectl -n xportready logs deployment/api --tail=50 || true
