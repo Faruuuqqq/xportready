@@ -131,5 +131,81 @@
     "effective_from": null,
     "effective_until": null,
     "review_status": "curated_unverified_effectivity"
+  },
+  {
+    "id": "JP-DOC-01",
+    "authority": "Japan Customs",
+    "title": "Documents for import clearance (FAQ 1107)",
+    "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1107_e.htm",
+    "jurisdiction": "JP",
+    "topic": "documents",
+    "checked_on": "2026-12-12",
+    "text": "Japan Customs mencantumkan invoice, dokumen angkutan (bill of lading, sea waybill atau air waybill), asuransi, biaya angkut, packing list, kontrak dan daftar harga sebagai dokumen pendukung deklarasi impor. Izin berdasarkan aturan lain dan bukti asal untuk tarif preferensi dapat diperlukan sesuai kondisi barang. Konfirmasi dokumen yang berlaku dengan importir atau broker.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
+  },
+  {
+    "id": "JP-CUSTOMS-01",
+    "authority": "Japan Customs",
+    "title": "Import declaration particulars and NACCS (FAQ 1106)",
+    "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1106_e.htm",
+    "jurisdiction": "JP",
+    "topic": "customs",
+    "checked_on": "2026-12-12",
+    "text": "Deklarasi impor Jepang dapat disampaikan melalui NACCS (Nippon Automated Cargo and Port Consolidated System). Data deklarasi mencakup identitas importir, kode dan uraian barang, kuantitas, harga, negara asal, pengirim, pengangkut, lokasi penyimpanan dan pengiriman, serta informasi transaksi melalui platform e-commerce jika relevan.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
+  },
+  {
+    "id": "JP-CUSTOMS-02",
+    "authority": "Japan Customs",
+    "title": "Import clearance procedure (FAQ 1101)",
+    "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1101_e.htm",
+    "jurisdiction": "JP",
+    "topic": "customs",
+    "checked_on": "2026-12-12",
+    "text": "Importir pada umumnya mengajukan deklarasi kepada kantor pabean yang berwenang atas kawasan penyimpanan barang; customs broker terdaftar dapat mewakilinya. Pemeriksaan dokumen dan barang serta pembayaran pungutan yang berlaku mendahului izin impor. Persetujuan berdasarkan aturan lain diperlukan apabila berlaku.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
+  },
+  {
+    "id": "JP-ORIGIN-01",
+    "authority": "Japan Customs",
+    "title": "RCEP preferential tariff claim — Japan Customs guide",
+    "url": "https://www.customs.go.jp/english/epa/rcep/rcep.html",
+    "jurisdiction": "JP",
+    "topic": "classification",
+    "checked_on": "2026-12-12",
+    "text": "Indonesia dan Jepang termasuk pihak RCEP. Untuk mengklaim tarif preferensi RCEP, periksa apakah barang memperoleh tarif preferensi, apakah memenuhi rules of origin, persyaratan direct consignment, serta dokumen pembuktian asal yang sesuai. Keanggotaan RCEP tidak otomatis menjamin tarif preferensi bagi setiap produk. Ringkasan ini tidak memuat tarif numerik atau keputusan asal barang.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   }
 ]
