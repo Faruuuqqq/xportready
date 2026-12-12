@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useCallback, type FormEvent, type ReactNode } from "react";
-import { api, json, projectPath, ApiError, type Answer, type Fields, type Kind, type Project, type ProjectInput, type Report, type Session, type Source, type Status, type View } from "../lib/api";
+import { api, json, projectPath, ApiError, type Answer, type Fields, type Kind, type Project, type ProjectInput, type Report, type Session, type Source, type Status, type View, type JobList } from "../lib/api";
 
 import DocumentJobs from "./document-jobs";
 
@@ -56,7 +56,8 @@ export default function Workspace(){
     const list=await api<Project[]>("/projects");
     const next=list.find(p=>p.id===id)||list[0];
     const updated=next?await api<Report>(projectPath(next.id)+"/report"):null;
-    setProjects(list);setReport(updated);
+    const jobState=next?await api<JobList>(projectPath(next.id)+"/document-jobs"):null;
+    setJobsEnabled(jobState?.enabled??false);setProjects(list);setReport(updated);
   }
   async function run(task:()=>Promise<void>){
     if(busy)return;setBusy(true);setError("");
@@ -71,7 +72,8 @@ export default function Workspace(){
         if(!s.enabled||s.authenticated){
           const list=await api<Project[]>("/projects");
           const initial=list[0]?await api<Report>(projectPath(list[0].id)+"/report"):null;
-          if(active){setProjects(list);setReport(initial)}
+          const jobState=list[0]?await api<JobList>(projectPath(list[0].id)+"/document-jobs"):null;
+          if(active){setJobsEnabled(jobState?.enabled??false);setProjects(list);setReport(initial)}
         }
       }catch(e){if(active)setError(e instanceof Error?e.message:"Gagal memuat workspace")}
       finally{if(active)setLoading(false)}

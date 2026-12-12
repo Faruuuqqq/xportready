@@ -8,12 +8,13 @@ export default function DocumentJobs({projectId,revision,onApplied,disabled,onAv
   const [enabled,setEnabled]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [pollError,setPollError]=useState("");
   const path=projectPath(projectId)+"/document-jobs";
   useEffect(()=>{
     let live=true;
     async function poll(){
-      try{const data=await api<JobList>(path);if(live){setJobs(data.jobs);setEnabled(data.enabled);onAvailability(data.enabled);setError("")}}
-      catch(e){if(live)setError(e instanceof Error?e.message:"Gagal memuat job")}
+      try{const data=await api<JobList>(path);if(live){setJobs(data.jobs);setEnabled(data.enabled);onAvailability(data.enabled);setPollError("")}}
+      catch(e){if(live)setPollError(e instanceof Error?e.message:"Gagal memuat job")}
     }
     void poll();const interval=setInterval(poll,2500);
     return()=>{live=false;clearInterval(interval)}
@@ -26,9 +27,9 @@ export default function DocumentJobs({projectId,revision,onApplied,disabled,onAv
       const data=await api<JobList>(path);setJobs(data.jobs);
     }catch(e){setError(e instanceof Error?e.message:"Operasi gagal")}finally{setBusy(false)}
   }
-  if(!enabled&&!error)return null;
+  if(!enabled&&!error&&!pollError)return null;
   return <section className="panel jobs-panel"><div className="panel-head"><div><h2>Document processing</h2><p className="muted">Antrean, ekstraksi, dan persetujuan hasil dokumen.</p></div><span className="tag">Async worker</span></div>
-    {error&&<p className="error" role="alert">{error}</p>}
+    {(error||pollError)&&<p className="error" role="alert">{error||pollError}</p>}
     {!jobs.length&&<p className="muted">Belum ada pekerjaan dokumen.</p>}
     {jobs.map(j=><article className="job" key={j.id}><div className="panel-head"><div><strong>{j.filename}</strong><p className="muted">{j.kind==="invoice"?"Commercial invoice":"Packing list"} · Attempt {j.attempt}</p></div><span className={"job-state "+j.state}>{labels[j.state]}</span></div>
       {j.error&&<p className="error">{j.error}</p>}
