@@ -227,3 +227,5 @@ API mutation bodies are bounded before framework parsing: 64 KiB normally, 6 MiB
 See [recovery drills](docs/recovery.md) for PostgreSQL logical backup/restore, local originals and stale document-attempt fencing. CI uses synthetic data only. Production object-store recovery and crash timing remain separate verification work.
 
 Release checks now run separate 10/50/100-VU PostgreSQL lexical workloads (30 s each) and a 20-VU authenticated owner/viewer/outsider workload with expected 404 denials. All use disposable synthetic data; rate limiting is disabled for throughput measurement. Each workload publishes its own result and threshold failures remain visible. These are not capacity ceilings or long-running soak tests.
+
+The source library supports client-side search and jurisdiction filtering over the curated source catalog. Release UI polish includes a keyboard skip link, accessible progress label, narrow-screen layout and clearer abstention messaging. Browser tests exercise the source filter and 360px viewport; this is not a complete accessibility audit.

@@ -7,3 +7,20 @@
 .agent-consent{display:flex;align-items:center;gap:8px}.agent-consent input{width:auto}.agent-result{border-top:1px solid var(--line);padding:16px 0}.agent-result h3{text-transform:capitalize}.panel pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.agent-consent+p{margin-bottom:12px}
 
 .watch-diff{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.watch-diff>div{padding:12px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.watch-diff>div:first-child{background:#fff4f1}.watch-diff>div:last-child{background:#edf6ee}@media(max-width:850px){.watch-diff{grid-template-columns:1fr}}
+
+/* Release polish: keyboard navigation, short screens, source filters and mobile layout. */
+.skip-link{position:fixed;left:12px;top:12px;z-index:100;background:var(--paper);padding:12px 16px;border-radius:8px;transform:translateY(-160%)}
+.skip-link:focus{transform:translateY(0)}
+.sidebar{overflow-y:auto;overscroll-behavior:contain}
+.sidebar nav button{border-radius:8px}
+.sidebar-footer{flex-shrink:0}
+.library-filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+.library-filter label{display:grid;gap:8px;font-size:12px;font-weight:600;margin-bottom:12px}
+.heading h1,.source-grid h2,.panel p,.account{overflow-wrap:anywhere}
+.source-grid .panel{display:flex;flex-direction:column}
+.source-grid .panel>small:last-child{margin-top:auto}
+dialog{max-height:calc(100dvh - 32px);overflow:auto}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #478e6b;outline-offset:3px}
+@media(max-width:850px){.sidebar{overflow:visible}.sidebar nav{max-width:100%;min-width:0}.library-filter{grid-template-columns:1fr;gap:0}.top{min-height:52px;height:auto;padding-block:10px;flex-wrap:wrap;gap:8px}.account{min-width:0}.panel-head{flex-wrap:wrap}.workspace-select{grid-template-columns:minmax(0,1fr) auto}.source-grid .panel{margin-bottom:0}}
+@media(max-width:380px){.workspace-select{grid-template-columns:1fr}.workspace-select label{grid-column:auto}.job-fields{grid-template-columns:1fr}.line{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

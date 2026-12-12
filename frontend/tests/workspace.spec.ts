@@ -38,3 +38,18 @@ test("export preparation flow connects to actual API",async({page})=>{
   await page.getByRole("button",{name:"Unduh laporan JSON"}).click();
   expect((await download).suggestedFilename()).toBe("xportready-report.json");
 });
+
+
+test("source library filters and narrow viewport",async({page})=>{
+  await page.setViewportSize({width:360,height:780});
+  await page.goto("/");
+  await page.getByRole("button",{name:"Source library"}).click();
+  await page.getByLabel("Cari sumber regulasi").fill("JP-DOC-01");
+  await expect(page.getByRole("heading",{name:"Documents for import clearance (FAQ 1107)"})).toBeVisible();
+  await expect(page.getByText(/1 dari 11 sumber/)).toBeVisible();
+  await page.getByLabel("Filter yurisdiksi").selectOption("ID");
+  await expect(page.getByRole("heading",{name:"Tidak ada sumber yang cocok"})).toBeVisible();
+  await page.getByRole("button",{name:"Reset filter"}).click();
+  await expect(page.getByText("11 dari 11 sumber")).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
