@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/release-checks.yml'
       - 'benchmarks/**'
+      - 'app/main.py'
       - 'compose*.yaml'
       - 'infrastructure/**'
 permissions:
@@ -14,9 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        vus: [10, 50, 100]
+        include:
+          - {vus: 10, workers: 1, duration: '30s', profile: baseline-10}
+          - {vus: 50, workers: 1, duration: '30s', profile: baseline-50}
+          - {vus: 100, workers: 1, duration: '30s', profile: baseline-100}
+          - {vus: 100, workers: 2, duration: '30s', profile: two-workers-100}
+          - {vus: 20, workers: 1, duration: '120s', profile: short-soak-20}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     services:
       db:
         image: pgvector/pgvector:pg16
@@ -44,7 +50,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: alembic upgrade head
       - run: |
-          uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/xportready-api.log 2>&1 &
+          uvicorn app.main:app --workers ${{ matrix.workers }} --host 127.0.0.1 --port 8000 > /tmp/xportready-api.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8000/api/health; then exit 0; fi
             sleep 1
@@ -54,11 +60,11 @@ jobs:
       - run: |
           mkdir -p benchmark-results
           chmod 777 benchmark-results
-          docker run --rm --network host -v "$PWD:/work" -w /work grafana/k6:1.2.3 run -e VUS=${{ matrix.vus }} benchmarks/api-smoke.js
+          docker run --rm --network host -v "$PWD:/work" -w /work grafana/k6:1.2.3 run -e VUS=${{ matrix.vus }} -e DURATION=${{ matrix.duration }} -e API_WORKERS=${{ matrix.workers }} benchmarks/api-smoke.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: k6-postgres-lexical-${{ matrix.vus }}
+          name: k6-postgres-lexical-${{ matrix.profile }}
           path: benchmark-results/
           if-no-files-found: warn
   authenticated-load:

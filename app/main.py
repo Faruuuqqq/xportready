@@ -15,7 +15,6 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
@@ -98,7 +97,7 @@ def requirements(p):
 @app.get('/api/health')
 def health(): return {'status':'ok','llm_configured':bool(os.getenv('GEMINI_API_KEY')),'scope':'ID → JP coffee only','storage':storage.backend_name(),'retrieval':vector_search.requested_mode()}
 @app.get('/api/sources')
-def sources(): return SOURCES
+async def sources(): return SOURCES
 @app.get('/api/projects')
 def projects():
     return storage.list_projects()
@@ -134,7 +133,7 @@ def retrieve(question,p,top_k=3,eligible_ids=None):
     # Bilingual aliases make the small offline corpus easier to query.
     aliases={'karantina':'plant quarantine phytosanitary','sertifikat':'certificate fitosanitari','hs code':'classification kode','berat':'invoice packing list','notifikasi':'import notification','pangan':'food safety','dokumen':'invoice packing list','bea cukai':'PEB customs','tarif':'tariff HS','phytosanitary':'fitosanitari','notification':'notifikasi','roasted':'sangrai'}
     expanded=q+' '+' '.join(v for k,v in aliases.items() if k in q)
-    scores=cosine_similarity(VECTORIZER.transform([expanded]),MATRIX)[0]
+    scores=(VECTORIZER.transform([expanded]) @ MATRIX.T).toarray()[0]
     ranked=sorted(range(len(SOURCES)),key=lambda i:scores[i],reverse=True)
     return [{**SOURCES[i],'score':round(float(scores[i]),4)} for i in ranked if scores[i]>=0.055 and (eligible_ids is None or SOURCES[i]['id'] in eligible_ids)][:top_k]
 

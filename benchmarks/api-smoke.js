@@ -32,6 +32,6 @@ export default function(data){
 }
 export function handleSummary(data){
   const m=data.metrics;
-  const compact={vus:Number(__ENV.VUS||10),duration:__ENV.DURATION||'30s',requests:m.http_reqs.values.count,requests_per_second:m.http_reqs.values.rate,p95_ms:m.http_req_duration.values['p(95)'],endpoint_p95_ms:{report:m.report_latency.values['p(95)'],sources:m.source_latency.values['p(95)'],advisor:m.advisor_latency.values['p(95)']},error_rate:m.http_req_failed.values.rate,business_failure_rate:m.business_failures.values.rate,thresholds:{http:m.http_req_duration.thresholds,errors:m.http_req_failed.thresholds,business:m.business_failures.thresholds}};
+  const compact={api_workers:Number(__ENV.API_WORKERS||1),vus:Number(__ENV.VUS||10),duration:__ENV.DURATION||'30s',requests:m.http_reqs.values.count,requests_per_second:m.http_reqs.values.rate,p95_ms:m.http_req_duration.values['p(95)'],endpoint_p95_ms:{report:m.report_latency.values['p(95)'],sources:m.source_latency.values['p(95)'],advisor:m.advisor_latency.values['p(95)']},error_rate:m.http_req_failed.values.rate,business_failure_rate:m.business_failures.values.rate,thresholds:{http:m.http_req_duration.thresholds,errors:m.http_req_failed.thresholds,business:m.business_failures.thresholds}};
   return {'stdout':JSON.stringify(compact,null,2)+'\n','benchmark-results/k6-summary.json':JSON.stringify(compact,null,2)+'\n'};
 }

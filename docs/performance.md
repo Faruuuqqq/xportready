@@ -22,3 +22,9 @@ Inspection found synchronous database calls inside async advisor and upload hand
 ## Boundaries
 
 No capacity or production SLO claim. Longer soak runs, live AI workloads, worker concurrency, Redis rate limiting under load, infrastructure recovery and independent reproduction remain pending.
+
+## First repeat after async DB offload
+
+[Run 48953934320](https://github.com/Faruuuqqq/xportready/actions/runs/48953934320): 10 VU 130.84 req/s, p95 28.07 ms; 50 VU 258.50 req/s, p95 311.02 ms; 100 VU 309.70 req/s, p95 583.39 ms. All had zero HTTP/business errors. The 50/100 VU threshold remains failed. At 100 VU advisor p95 was 620.96 ms, report 458.18 ms, sources 444.13 ms. Runner variation prevents causal attribution from a single repeat.
+
+Next experiment: normalized TF-IDF sparse dot product (equivalent to cosine for L2-normalized vectors), async static source endpoint, separate two-worker 100 VU profile, and 120-second 20 VU short soak. No caching of user questions, no authorization bypass, no threshold changes. Two-worker results are a separate configuration and not directly a single-worker optimization. The short soak is not a production endurance test.
