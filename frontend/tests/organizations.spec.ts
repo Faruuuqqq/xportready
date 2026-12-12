@@ -30,7 +30,8 @@ test("organization creation, member access and viewer restrictions",async({brows
     await expect(owner.getByText(viewerEmail,{exact:true})).toBeVisible();
     await owner.getByRole("button",{name:"＋ Proyek baru"}).click();
     const dialog=owner.getByRole("dialog");
-    await dialog.getByLabel("Workspace",{exact:true}).selectOption({label:organization});
+    await expect(dialog).toBeVisible();
+    await dialog.locator("select[name=organization_id]").selectOption({label:organization});
     await dialog.getByLabel("Nama proyek").fill(project);
     await dialog.getByRole("button",{name:"Buat proyek →"}).click();
     await expect(owner.getByRole("heading",{name:project,exact:true})).toBeVisible();

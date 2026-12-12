@@ -1,0 +1,52 @@
+name: Learned RAG evaluation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/rag-model-eval.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: xportready
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: xportready
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U xportready -d xportready"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements-embeddings.txt
+      - run: alembic upgrade head
+      - run: python -m scripts.index_regulations
+      - run: mkdir -p evaluation-results
+      - run: python -m evaluation.quality --mode lexical --output evaluation-results/lexical.json
+      - run: python -m evaluation.quality --mode semantic --output evaluation-results/semantic.json
+      - run: python -m evaluation.quality --mode hybrid --output evaluation-results/hybrid.json
+      - run: python -m evaluation.quality --mode hybrid-rerank --output evaluation-results/hybrid-rerank.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learned-retrieval-comparison
+          path: evaluation-results/
+          if-no-files-found: warn
