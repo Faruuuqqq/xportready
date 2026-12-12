@@ -50,9 +50,9 @@ jobs:
       - name: Build target image
         run: |
           if [ "${{ matrix.component }}" = api ]; then
-            docker build -t xportready-scan:local .
+            docker build --pull -t xportready-scan:local .
           else
-            docker build -t xportready-scan:local frontend
+            docker build --pull -t xportready-scan:local frontend
           fi
       - name: Scan exported image archive
         run: |
@@ -64,6 +64,17 @@ jobs:
           r=json.load(open("scan-results/image.json"))
           counts=collections.Counter(m["vulnerability"]["severity"] for m in r["matches"])
           print("Image advisory counts:",dict(counts))
+          critical=[m for m in r["matches"] if m["vulnerability"]["severity"].lower()=="critical"]
+          fixed_high=[m for m in r["matches"] if m["vulnerability"]["severity"].lower()=="high" and m["vulnerability"].get("fix",{}).get("versions")]
+          print("Critical findings:",len(critical))
+          for m in critical:
+              v,a=m["vulnerability"],m["artifact"]
+              print("CRITICAL",v["id"],a["name"],a["version"],"fix:",v.get("fix",{}).get("versions",[]))
+          print("High findings with listed fixes:",len(fixed_high))
+          for m in fixed_high[:25]:
+              v,a=m["vulnerability"],m["artifact"]
+              print("HIGH",v["id"],a["name"],a["version"],"fix:",v["fix"]["versions"])
+          if critical:raise SystemExit("Critical image advisories require review before release")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
