@@ -109,3 +109,5 @@ Python / FastAPI / SQLAlchemy / Alembic · Next.js / React / TypeScript · Postg
 Additional evaluation: a 20-case frozen developer-authored challenge set evaluates the unchanged advisor policy on new questions. Results are reported separately from the original 39-case development set. See [evaluation protocol](docs/evaluation.md) and [supply chain checks](docs/supply-chain.md).
 
 Base Python dependencies now have a version-constrained resolution and frontend npm dependencies have a committed lockfile; see [supply chain verification](docs/supply-chain.md). Full optional-model/OCR locks and image digest pinning remain outstanding.
+
+The recovery integration suite also includes a dedicated live worker interruption drill with manual retry and an accelerated stale-job clock; see [recovery](docs/recovery.md).
