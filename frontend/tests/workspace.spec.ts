@@ -53,3 +53,39 @@ test("source library filters and narrow viewport",async({page})=>{
   await expect(page.getByText("11 dari 11 sumber")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
+
+
+test("capture actual synthetic product screens",async({page},testInfo)=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto("/");
+  await page.getByRole("button",{name:"＋ Proyek baru"}).click();
+  const dialog=page.getByRole("dialog");
+  await dialog.getByLabel("Nama proyek").fill("Priangan Coffee · Japan");
+  await dialog.getByLabel("Dikeringkan?").selectOption("yes");
+  await dialog.getByRole("button",{name:"Buat proyek →"}).click();
+  await expect(page.getByRole("heading",{name:"Priangan Coffee · Japan",exact:true})).toBeVisible();
+  async function capture(name:string){
+    await page.screenshot({path:testInfo.outputPath(name+".png"),fullPage:true,animations:"disabled"});
+  }
+  await capture("01-overview");
+  await page.getByRole("button",{name:"Documents",exact:true}).click();
+  for(const [kind,kg] of [["invoice",500],["packing",480]] as const){
+    await page.getByLabel("File "+kind).setInputFiles({name:kind+".txt",mimeType:"text/plain",buffer:Buffer.from("Exporter: Demo Coffee\nDestination: Japan\nProduct: Arabica\nNet weight: "+kg+" kg")});
+    await page.getByRole("button",{name:"Unggah & ekstrak"}).nth(kind==="invoice"?0:1).click();
+    await expect(page.getByText(kind+".txt",{exact:true})).toBeVisible();
+  }
+  await expect(page.getByText("Invoice: 500 | Packing list: 480",{exact:true})).toBeVisible();
+  await capture("02-documents");
+  await page.getByRole("button",{name:"AI Advisor"}).click();
+  await page.getByLabel("Pertanyaan").fill("Apa dokumen pelengkap PEB?");
+  await page.getByRole("button",{name:"Cari bukti & jawab →"}).click();
+  await expect(page.getByText("Retrieval: lexical",{exact:true})).toBeVisible();
+  await capture("03-advisor");
+  await page.getByRole("button",{name:"Source library"}).click();
+  await expect(page.getByText("11 dari 11 sumber")).toBeVisible();
+  await capture("04-library");
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button",{name:"Overview",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Priangan Coffee · Japan",exact:true})).toBeVisible();
+  await capture("05-mobile");
+});

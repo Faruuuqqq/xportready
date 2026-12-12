@@ -24,3 +24,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:850px){.sidebar{overflow:visible}.sidebar nav{max-width:100%;min-width:0}.library-filter{grid-template-columns:1fr;gap:0}.top{min-height:52px;height:auto;padding-block:10px;flex-wrap:wrap;gap:8px}.account{min-width:0}.panel-head{flex-wrap:wrap}.workspace-select{grid-template-columns:minmax(0,1fr) auto}.source-grid .panel{margin-bottom:0}}
 @media(max-width:380px){.workspace-select{grid-template-columns:1fr}.workspace-select label{grid-column:auto}.job-fields{grid-template-columns:1fr}.line{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Product visual system: quiet enterprise workspace, warm canvas, clear hierarchy. */
+:root{--bg:#f4f6f4;--paper:#fff;--ink:#182c26;--muted:#52665d;--line:#dce4dd;--accent:#176348;--mint:#e7f2e9;--sidebar:#112d26;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.shell{grid-template-columns:252px minmax(0,1fr)}
+.sidebar{padding:24px 16px;gap:20px}
+.brand{padding:0 8px;font-size:23px;letter-spacing:-1px}
+.brandmark{background:#c9e7d3;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff20}
+.nav-group{display:grid;gap:3px;margin-bottom:10px}
+.nav-section{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#a9c2b5;font-weight:650;padding:8px 12px 3px}
+.sidebar nav button{padding:11px 12px;min-height:42px;border-left:2px solid transparent}
+.sidebar nav button.active{background:#294d3f;border-left-color:#a3d7b4}
+.sidebar nav button span{opacity:.9}
+.workspace-select{padding:0 6px}
+.top{height:68px;position:sticky;top:0;z-index:5;background:#ffffffee;backdrop-filter:blur(10px)}
+.content{padding:38px 40px}
+.heading{margin-bottom:24px}
+.heading h1{font-size:32px;font-weight:680;letter-spacing:-1.15px}
+.heading .muted{font-size:13px}
+.eyebrow{font-size:10px;letter-spacing:1.8px}
+.panel{border-radius:12px;padding:22px;box-shadow:0 2px 4px #142c1910}
+.panel h2{font-weight:650;letter-spacing:-.4px}
+.panel-head{min-height:28px}
+.metric-panel{position:relative;min-height:150px}
+.metric-kicker{display:flex;align-items:center;gap:9px}
+.metric-kicker small{font-size:12px;font-weight:600}
+.metric-symbol{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--mint);color:var(--accent);font-size:17px;font-weight:650}
+.metric{font-variant-numeric:tabular-nums;font-size:34px;margin:14px 0 10px}
+.primary,.secondary,.new{min-height:40px;font-size:13px}
+.panel .secondary{margin-top:8px}
+.release-label{font-size:10px;color:#42584e;background:#edf1ee}
+.source-grid{gap:18px}
+.citation{background:#f7f9f7;border-left:3px solid #76a789;padding:15px}
+.notice{border-radius:8px}
+.answer .tag{white-space:normal}
+@media(max-width:850px){.shell{display:block}.sidebar{padding:15px;gap:12px}.sidebar nav{display:flex;gap:5px;overflow:auto;padding-bottom:4px}.nav-group{display:contents}.nav-section{display:none}.sidebar nav button{flex-shrink:0;min-height:40px;padding:10px;border-left:0;border-bottom:2px solid transparent}.sidebar nav button.active{border-bottom-color:#a3d7b4}.top{position:static;height:auto}.content{padding:24px 16px}.heading h1{font-size:27px}.metric-panel{min-height:125px}.metric{font-size:30px}.panel{padding:17px}.release-label{display:none}}

@@ -116,6 +116,12 @@ jobs:
       - run: pip install -r ../requirements.txt
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-product-screenshots
+          path: frontend/test-results/**/*.png
+          if-no-files-found: error
+          retention-days: 30
       - run: DATABASE_URL="postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready" alembic upgrade head
         working-directory: .
       - run: E2E_AUTH_DATABASE_URL="postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready" npm run test:e2e

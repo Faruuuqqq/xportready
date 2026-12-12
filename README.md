@@ -111,3 +111,5 @@ Additional evaluation: a 20-case frozen developer-authored challenge set evaluat
 Base Python dependencies now have a version-constrained resolution and frontend npm dependencies have a committed lockfile; see [supply chain verification](docs/supply-chain.md). Full optional-model/OCR locks and image digest pinning remain outstanding.
 
 The recovery integration suite also includes a dedicated live worker interruption drill with manual retry and an accelerated stale-job clock; see [recovery](docs/recovery.md).
+
+The visual workspace now groups navigation by Preparation, Intelligence and Administration, applies a consistent enterprise palette and metric hierarchy, and captures real synthetic demo screenshots through Playwright. Download `synthetic-product-screenshots` from a successful frontend workflow; screenshots are CI artifacts, not design mockups or a deployed product URL.
