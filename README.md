@@ -229,3 +229,5 @@ See [recovery drills](docs/recovery.md) for PostgreSQL logical backup/restore, l
 Release checks now run separate 10/50/100-VU PostgreSQL lexical workloads (30 s each) and a 20-VU authenticated owner/viewer/outsider workload with expected 404 denials. All use disposable synthetic data; rate limiting is disabled for throughput measurement. Each workload publishes its own result and threshold failures remain visible. These are not capacity ceilings or long-running soak tests.
 
 The source library supports client-side search and jurisdiction filtering over the curated source catalog. Release UI polish includes a keyboard skip link, accessible progress label, narrow-screen layout and clearer abstention messaging. Browser tests exercise the source filter and 360px viewport; this is not a complete accessibility audit.
+
+See [performance investigation](docs/performance.md) for measured 10/50/100 VU and authenticated results, including failed latency thresholds and the next optimization hypothesis. No threshold is relaxed.

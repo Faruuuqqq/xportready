@@ -162,7 +162,7 @@ async def generate(question,p,hits):
 @app.post('/api/projects/{pid}/advisor')
 @tracing.operation('advisor.request')
 async def advisor(pid:str,body:Question):
-    p=load(pid)
+    p=await run_in_threadpool(load,pid)
     hits, retrieval_mode, provenance = await run_in_threadpool(
         regulatory_search.search, body.question, p, SOURCES, retrieve,
         jurisdiction=body.jurisdiction, topic=body.topic, as_of=body.as_of)
@@ -205,7 +205,7 @@ def compare(p):
 
 @app.post('/api/projects/{pid}/documents/{kind}')
 async def upload(pid:str,kind:Literal['invoice','packing'],file:UploadFile=File(...)):
-    if storage.get_project(pid,write=True) is None:raise HTTPException(404,'Project not writable')
+    if await run_in_threadpool(storage.get_project,pid,True) is None:raise HTTPException(404,'Project not writable')
     data=await file.read(5*1024*1024+1)
     if len(data)>5*1024*1024:raise HTTPException(413,'Maksimum 5 MB')
     suffix=Path(file.filename or '').suffix.lower()
@@ -215,7 +215,7 @@ async def upload(pid:str,kind:Literal['invoice','packing'],file:UploadFile=File(
         raise HTTPException(400,str(exc))
     except Exception:
         raise HTTPException(400,'File tidak dapat dibaca')
-    p=mutate(pid,lambda current:current['documents'].__setitem__(kind,document),'document.uploaded')
+    p=await run_in_threadpool(mutate,pid,lambda current:current['documents'].__setitem__(kind,document),'document.uploaded')
     return {'project':p,'findings':compare(p)}
 @app.put('/api/projects/{pid}/documents/{kind}/fields')
 def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):

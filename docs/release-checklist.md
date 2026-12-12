@@ -27,3 +27,5 @@ Do not label the release production-ready. No live cloud resources, official com
 ## Additional hardening and recovery
 
 [Security regression run 48953431104](https://github.com/Faruuuqqq/xportready/actions/runs/48953431104) passed the bounded request body changes. [Recovery regression run 48953545732](https://github.com/Faruuuqqq/xportready/actions/runs/48953545732) passed PostgreSQL backup and private local originals restoration, stale attempt fencing and worker integration. See [recovery.md](recovery.md). A synthetic stale-worker model is not a measured live crash recovery time. Advanced load reports are recorded separately when complete.
+
+[Advanced load run 48953654388](https://github.com/Faruuuqqq/xportready/actions/runs/48953654388): 10 VU and 20 VU authenticated workloads passed; 50 and 100 VU missed the p95 latency threshold despite zero HTTP/business failures. See [performance investigation](performance.md). Do not mark advanced performance as passed until verified.
