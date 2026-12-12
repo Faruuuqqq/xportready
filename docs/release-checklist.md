@@ -50,3 +50,11 @@ See [performance](performance.md) for subsequent successful and failed 100 VU ru
 - [ ] Public full-stack hosting and live provider validation
 
 The latest application CI [48959004602](https://github.com/Faruuuqqq/xportready/actions/runs/48959004602) passed. Release engineering [48959004534](https://github.com/Faruuuqqq/xportready/actions/runs/48959004534) passed all other jobs but both 100 VU latency thresholds failed. See performance.md for exact measurements.
+
+## Published portfolio release candidate
+
+- [x] Branded application regression ([48962983263](https://github.com/Faruuuqqq/xportready/actions/runs/48962983263)) and subsequent regression ([48963139064](https://github.com/Faruuuqqq/xportready/actions/runs/48963139064)) passed.
+- [x] Seven permanent synthetic screenshots and [v1.0.0-rc.1 pre-release](https://github.com/Faruuuqqq/xportready/releases/tag/v1.0.0-rc.1) published by [48963139067](https://github.com/Faruuuqqq/xportready/actions/runs/48963139067).
+- [ ] Static demo integration deployment: [personal portfolio CI](https://github.com/Faruuuqqq/Faruuuqqq.github.io/actions/runs/48963967161); verify public routes before claiming availability.
+
+Production gates remain open. The pre-release is for synthetic portfolio demonstrations only.

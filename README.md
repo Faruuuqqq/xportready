@@ -8,7 +8,7 @@
 ![Static portfolio build](https://github.com/Faruuuqqq/xportready/actions/workflows/portfolio-pages.yml/badge.svg?branch=main)
 ![HTTPS staging](https://github.com/Faruuuqqq/xportready/actions/workflows/staging-check.yml/badge.svg?branch=main)
 
-[Try locally](#quick-start) · [Product screenshots](https://github.com/Faruuuqqq/xportready/actions/runs/48958809276#artifacts) · [Engineering case study](docs/case-study.md) · [Evaluation](docs/evaluation.md)
+[Try locally](#quick-start) · [Product screenshots](docs/gallery.md) · [Engineering case study](docs/case-study.md) · [Evaluation](docs/evaluation.md)
 
 XportReady brings shipment preparation, document intelligence and grounded regulatory research into a single collaborative workspace. Its initial scope is green and roasted coffee shipped from Indonesia to Japan. Built as a full-stack engineering portfolio project, it prioritizes traceable evidence, explicit uncertainty and human review over automated compliance claims.
 
@@ -33,7 +33,7 @@ Two experiences are available:
 - **Public tour — `/demo`:** browser-only interactive walkthrough, no account or server required. Includes editable weight comparison, checklist, fixed evidence examples and reset. It does not execute AI or persist data.
 - **Full-stack workspace — `/`:** authenticated projects, actual extraction, retrieval and review workflows. Choose **Coba demo workspace** to seed a personal synthetic project. Visit `/welcome` for the landing page.
 
-[Actual Playwright screenshots](https://github.com/Faruuuqqq/xportready/actions/runs/48958809276#artifacts) — download the `synthetic-product-screenshots` artifact (30-day retention). [Static build artifact](https://github.com/Faruuuqqq/xportready/actions/runs/48958809282#artifacts) · [Demo script](docs/demo-script.md).
+[Actual Playwright screenshot gallery](docs/gallery.md) — permanent synthetic browser captures. [Static build artifact](https://github.com/Faruuuqqq/xportready/actions/runs/48958809282#artifacts) · [Demo script](docs/demo-script.md).
 
 ## Core capabilities
 
@@ -161,4 +161,4 @@ Full-stack prototype, browser-only tour, local observability, Kubernetes, static
 
 **Author:** Achmad Faruq Mahdison · [GitHub](https://github.com/Faruuuqqq)
 
-[Release candidate notes](docs/release-notes-rc1.md) · [Product gallery](docs/gallery.md). Gallery publication and pre-release creation use a one-time workflow that requires successful branded application CI and preserves only synthetic browser captures; actual GitHub release status is shown on the Releases page.
+[Published v1.0.0-rc.1 pre-release](https://github.com/Faruuuqqq/xportready/releases/tag/v1.0.0-rc.1) · [Release candidate notes](docs/release-notes-rc1.md) · [Product gallery](docs/gallery.md). Publication followed successful branded application CI. This is not a production release.

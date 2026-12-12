@@ -25,3 +25,7 @@ Open http://localhost:4173. For a subdirectory host, set NEXT_PUBLIC_PORTFOLIO_B
 ## Full workspace
 
 To demonstrate real API calls, document extraction, AI retrieval, organization roles and assessment persistence, use the authenticated Docker Compose profile. The static tour deliberately does not imitate live processing. A full hosted service requires a separate approved platform and security review.
+
+## Alternative: existing personal portfolio Pages site
+
+The personal portfolio repository has an active GitHub Pages workflow. Its [integration commit](https://github.com/Faruuuqqq/Faruuuqqq.github.io/commit/c196f6e6da68a2ed5154de8fee3c0c5d058fa90e) builds the pinned v1.0.0-rc.1 source at `/demos/xportready/`, combines it with the portfolio's static output, runs the browser smoke test and checks public routes after deployment. See [deployment run 48963967161](https://github.com/Faruuuqqq/Faruuuqqq.github.io/actions/runs/48963967161) for verification status. The expected URL is https://faruuuqqq.github.io/demos/xportready/; availability must be confirmed by successful deployment. This route avoids conflicting with a future standalone project Pages site. The standalone XportReady repository's Pages setting remains unchanged. No backend, account data, or API key is deployed.
