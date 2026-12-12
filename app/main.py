@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
 from app.document_parser import LABELS, extract, parse_document
-from app import document_jobs, regulatory_search, assessments
+from app import document_jobs, regulatory_search, assessments, research_agent
 from datetime import date
 from starlette.concurrency import run_in_threadpool
 import httpx
@@ -20,10 +20,11 @@ from sklearn.metrics.pairwise import cosine_similarity
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
-app=FastAPI(title='ExportReady',version='0.5.0',description='Local export readiness prototype; not official clearance or legal advice.')
+app=FastAPI(title='ExportReady',version='0.6.0',description='Local export readiness prototype; not official clearance or legal advice.')
 app.include_router(auth.router)
 app.include_router(document_jobs.router)
 app.include_router(assessments.router)
+app.include_router(research_agent.router)
 app.middleware('http')(auth.project_access)
 
 def load(pid):
@@ -149,7 +150,7 @@ async def advisor(pid:str,body:Question):
         jurisdiction=body.jurisdiction, topic=body.topic, as_of=body.as_of)
     if not hits:return {'mode':'abstain','retrieval_mode':retrieval_mode,'provenance':provenance,'answer':'Bukti yang relevan atau tanggal keberlakuan yang terverifikasi tidak ditemukan dalam corpus terbatas. Konfirmasi kepada otoritas terkait.','sources':[]}
     answer=await generate(body.question,p,hits)
-    return {'mode':'llm' if answer else 'extractive','retrieval_mode':retrieval_mode,'answer':answer or '\n\n'.join(f"[{s['id']}] {s['text']}" for s in hits),'sources':hits,'notice':'Ringkasan sumber terkurasi; bukan keputusan kepatuhan. Verifikasi sumber terbaru.'}
+    return {'mode':'llm' if answer else 'extractive','retrieval_mode':retrieval_mode,'provenance':provenance,'answer':answer or '\n\n'.join(f"[{s['id']}] {s['text']}" for s in hits),'sources':hits,'notice':'Ringkasan sumber terkurasi; bukan keputusan kepatuhan. Verifikasi sumber terbaru.'}
 
 
 def compare(p):
