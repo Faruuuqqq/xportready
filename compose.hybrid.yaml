@@ -1,0 +1,14 @@
+# Add this overlay after compose.postgres.yaml; first startup downloads model weights.
+services:
+  web:
+    build:
+      args:
+        INSTALL_EMBEDDINGS: "true"
+    environment:
+      XPORTREADY_RETRIEVAL: hybrid
+      HF_HOME: /model-cache
+    volumes:
+      - modelcache:/model-cache
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.index_regulations && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+volumes:
+  modelcache:

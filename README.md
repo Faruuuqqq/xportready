@@ -48,14 +48,20 @@ For an existing standalone PostgreSQL instance, install pgvector, set `DATABASE_
 
 ### Optional multilingual hybrid retrieval
 
-The default stays lexical and does not download a model. For the hybrid profile, install `requirements-embeddings.txt` in a Python environment with access to your migrated PostgreSQL instance, set `DATABASE_URL`, then run:
+The default stays lexical and does not download a model. The optional Docker profile installs model dependencies, migrates PostgreSQL, builds the index and caches model weights:
+
+```bash
+docker compose -f compose.yaml -f compose.postgres.yaml -f compose.hybrid.yaml up --build
+```
+
+The hybrid image is substantially larger. First startup requires downloading model weights; Docker builds and model downloads have not been verified here. For a non-Docker hybrid profile, install `requirements-embeddings.txt` in a Python environment with access to your migrated PostgreSQL instance, set `DATABASE_URL`, then run:
 
 ```bash
 python -m scripts.index_regulations
 XPORTREADY_RETRIEVAL=hybrid python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The embedding model is a 384-dimensional multilingual MiniLM sentence transformer. First use downloads model weights; the optional profile requires network/cache access and more memory than the MVP. For a host-run API, expose PostgreSQL only on loopback through an explicit local override or use a separately managed database. The default Compose overlay does not publish the database port or install embedding dependencies. Reindex whenever curated sources change. Hybrid retrieval combines lexical and dense ranks with reciprocal rank fusion; the advisor reports `retrieval_mode`, including `lexical_fallback` if the vector index is unavailable or stale. The initial cosine cutoff (0.55) is a hypothesis, not a validated legal relevance threshold. CI tests the actual pgvector SQL with deterministic synthetic vectors, not the downloaded model.
+The embedding model is a 384-dimensional multilingual MiniLM sentence transformer. First use downloads model weights; the optional profile requires network/cache access and more memory than the MVP. For a host-run API, expose PostgreSQL only on loopback through an explicit local override or use a separately managed database. The PostgreSQL-only overlay does not publish the database port or install embedding dependencies; add the hybrid overlay to opt in. Reindex whenever curated sources change. Hybrid retrieval combines lexical and dense ranks with reciprocal rank fusion; the advisor reports `retrieval_mode`, including `lexical_fallback` if the vector index is unavailable or stale. The initial cosine cutoff (0.55) is a hypothesis, not a validated legal relevance threshold. CI tests the actual pgvector SQL with deterministic synthetic vectors, not the downloaded model.
 
 ### Optional Gemini
 
@@ -92,10 +98,12 @@ flowchart TD
 ```bash
 python -m pytest -q
 node --check static/app.js
-python -m evaluation.benchmark
+python -m evaluation.benchmark --mode lexical
 ```
 
-Local verification: nine API tests passed and JavaScript syntax check passed. The offline retrieval smoke benchmark uses 13 hand-authored cases (10 answerable and 3 out-of-scope). In a local run against the seven-source corpus, mean Recall@3, MRR and abstention accuracy each reached 1.0. These are small in-corpus development checks, not independent evaluation, legal accuracy, LLM faithfulness or evidence of production performance. Expand the evaluation dataset before comparing learned embeddings or rerankers.
+To measure the learned profile against the same cases, run `python -m evaluation.benchmark --mode hybrid` inside a configured hybrid environment, for example `docker compose -f compose.yaml -f compose.postgres.yaml -f compose.hybrid.yaml exec web python -m evaluation.benchmark --mode hybrid`. The benchmark fails rather than mislabeling fallback as hybrid. It also reports mean retrieval latency (including model initialization if cold).
+
+Historical v0.1 local verification: nine API tests passed and JavaScript syntax check passed. The offline retrieval smoke benchmark uses 13 hand-authored cases (10 answerable and 3 out-of-scope). In a local run against the seven-source corpus, mean Recall@3, MRR and abstention accuracy each reached 1.0. These are small in-corpus development checks, not independent evaluation, legal accuracy, LLM faithfulness or evidence of production performance. Expand the evaluation dataset before comparing learned embeddings or rerankers.
 
 ## Roadmap
 
