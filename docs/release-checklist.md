@@ -16,7 +16,14 @@ The same release workflow verified a local Compose API, Prometheus scrape, Grafa
 - [x] Offline PostgreSQL k6 baseline
 - [x] Local metrics and trace ingestion smoke test
 - [x] Verify latest kind rollout and Terraform validation ([run 48952936563](https://github.com/Faruuuqqq/xportready/actions/runs/48952936563))
-- [ ] Commit reproducible dependency locks, assess all advisories, scan images
+- [x] Commit and verify base Python constraints and npm lockfile ([CI 48954809991](https://github.com/Faruuuqqq/xportready/actions/runs/48954809991))
+- [x] Execute container vulnerability scans; retain full reports
+- [ ] Complete latest distroless runtime scan/rollout and assess remaining advisories; optional extras and digest locks remain
+- [x] Real Celery interruption/manual retry drill ([CI 48955291439](https://github.com/Faruuuqqq/xportready/actions/runs/48955291439))
+- [x] 120-second synthetic short soak and 50 VU workload meet target in recorded runs
+- [ ] Consistent 100 VU latency and endpoint-specific SLOs, dedicated-runner and long endurance tests
+- [x] Frozen additional challenge set with limitations documented
+- [x] Product UI polish and Playwright screenshot artifact
 - [ ] Independent legal and claim-level factuality evaluation
 - [ ] Live Gemini and optional external OTLP validation with explicit credentials
 - [ ] Harden identity, public ingress, network policies, backup/restore, deployment secrets
@@ -29,3 +36,5 @@ Do not label the release production-ready. No live cloud resources, official com
 [Security regression run 48953431104](https://github.com/Faruuuqqq/xportready/actions/runs/48953431104) passed the bounded request body changes. [Recovery regression run 48953545732](https://github.com/Faruuuqqq/xportready/actions/runs/48953545732) passed PostgreSQL backup and private local originals restoration, stale attempt fencing and worker integration. See [recovery.md](recovery.md). A synthetic stale-worker model is not a measured live crash recovery time. Advanced load reports are recorded separately when complete.
 
 [Advanced load run 48953654388](https://github.com/Faruuuqqq/xportready/actions/runs/48953654388): 10 VU and 20 VU authenticated workloads passed; 50 and 100 VU missed the p95 latency threshold despite zero HTTP/business failures. See [performance investigation](performance.md). Do not mark advanced performance as passed until verified.
+
+See [performance](performance.md) for subsequent successful and failed 100 VU runs; passing once is not a stable capacity guarantee. See [supply chain](supply-chain.md) for the critical scanner gate and remediation attempt. No production release tag is published by this checklist.

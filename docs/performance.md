@@ -42,3 +42,17 @@ Next experiment: normalized TF-IDF sparse dot product (equivalent to cosine for 
 | 20 VU / 1 worker / 120 s | 27,830 | 231.29 | 66.82 | Pass |
 
 Zero HTTP/business failures for all five workloads. Two workers were slower on these shared runners; do not scale process count indiscriminately. The 50 VU target passed in this run, not the 100 VU target. Keep the single-worker local default. Next candidate: replace four nested BaseHTTP middleware layers with a single pure-ASGI pipeline that preserves auth-before-parsing, quotas, protected response no-store, headers, metrics and ContextVar lifetime. Regression tests cover concurrent principal isolation and early denial; run the same load matrix without changing thresholds.
+
+## Pure ASGI middleware experiment
+
+[Run 48955415827](https://github.com/Faruuuqqq/xportready/actions/runs/48955415827), same lexical workload and original threshold:
+
+| Scenario | Requests | req/s | p95 ms |
+|---|---:|---:|---:|
+| 10 VU / 1 worker | 4,292 | 141.62 | 7.71 |
+| 50 VU / 1 worker | 12,893 | 424.56 | 142.48 |
+| 100 VU / 1 worker | 16,715 | 547.64 | 292.38 |
+| 100 VU / 2 workers | 18,008 | 588.91 | 242.07 |
+| 20 VU authenticated | 5,470 | 177.54 | 86.85 |
+
+All five met the aggregate p95 target in this run, with zero HTTP/business failures. Advisor endpoint p95 was 386.68 ms in the single-worker 100 VU test; the threshold is global, not endpoint-specific. Regression [48955415842](https://github.com/Faruuuqqq/xportready/actions/runs/48955415842) passed, including protected principal isolation. However, a repeat [48955515855](https://github.com/Faruuuqqq/xportready/actions/runs/48955515855) recorded single-worker 100 VU p95 344.20 ms, 441.00 req/s, zero failures. The 100 VU target is not consistently met on shared runners. Preserve all results. No production capacity or causal guarantee is implied. For reproducible capacity planning, use dedicated hardware, repeated runs, endpoint-specific thresholds, real authenticated workloads, and separate resource/pool instrumentation.

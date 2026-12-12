@@ -80,16 +80,16 @@ All numbers below are from synthetic GitHub Actions workloads, not production se
 |---|---|
 | Retrieval evaluation V2 | 39 author-labeled cases, 11 summaries; lexical Recall@3 100% |
 | Offline advisor decision | 14/17 negative abstentions; 22/22 answerable non-abstentions |
-| 10 VU lexical load | 127.32 req/s, p95 32.37 ms, zero HTTP/business failures |
-| 50 VU lexical load | p95 329.57 ms — missed 300 ms target |
-| 100 VU lexical load | p95 743.27 ms — missed 300 ms target |
-| 20 VU authenticated workload | 5,090 requests, p95 169.36 ms, zero validation failures |
-| Recovery | PostgreSQL logical restore + local originals + access isolation verified |
+| 50 VU lexical load (ASGI experiment) | 424.56 req/s, p95 142.48 ms, zero HTTP/business failures |
+| 100 VU lexical load (ASGI experiment) | 547.64 req/s, p95 292.38 ms; repeat 344.20 ms (failed) |
+| 20 VU / 120-second short soak | 27,830 requests, p95 66.82 ms, zero failures |
+| 20 VU authenticated workload (ASGI experiment) | 5,470 requests, p95 86.85 ms, zero validation failures |
+| Recovery | Logical database + local originals restore; real Celery interruption and manual retry verified |
 | Infrastructure | Local Compose observability and Kind rollout passed; Terraform init/fmt/validate passed |
 
 Sources: [learned-model evaluation](https://github.com/Faruuuqqq/xportready/actions/runs/48952243253), [advisor evaluation](https://github.com/Faruuuqqq/xportready/actions/runs/48952243256), [advanced load run](https://github.com/Faruuuqqq/xportready/actions/runs/48953654388), [recovery test](https://github.com/Faruuuqqq/xportready/actions/runs/48953545732), [infrastructure checks](https://github.com/Faruuuqqq/xportready/actions/runs/48952936563).
 
-Retrieval recall is not factual accuracy. The author-labeled dataset is small; semantic retrieval improved abstention at the cost of recall. Hybrid/reranking did not outperform lexical ranking on this corpus. The high-load threshold failures remain documented; a candidate event-loop optimization is being evaluated.
+Retrieval recall is not factual accuracy. The author-labeled dataset is small; semantic retrieval improved abstention at the cost of recall. Hybrid/reranking did not outperform lexical ranking on this corpus. High-load latency improved after middleware changes, but 100 VU is not consistently below the target across shared runners. See the [performance investigation](docs/performance.md). The new 20-case challenge set scored only 37.5% negative abstention, exposing policy generalization limits.
 
 ## Engineering stack
 
@@ -113,3 +113,5 @@ Base Python dependencies now have a version-constrained resolution and frontend 
 The recovery integration suite also includes a dedicated live worker interruption drill with manual retry and an accelerated stale-job clock; see [recovery](docs/recovery.md).
 
 The visual workspace now groups navigation by Preparation, Intelligence and Administration, applies a consistent enterprise palette and metric hierarchy, and captures real synthetic demo screenshots through Playwright. Download `synthetic-product-screenshots` from a successful frontend workflow; screenshots are CI artifacts, not design mockups or a deployed product URL.
+
+[Unreleased changelog](CHANGELOG.md) · [Demo walkthrough and actual screenshots](docs/demo-script.md) · [Current release gates](docs/release-checklist.md).
