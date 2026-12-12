@@ -45,6 +45,10 @@ def test_checks_and_project_reviews(monkeypatch):
             assert client.post(f"{a}/{oid}/review",json={"note":"Duplicate"}).status_code==409
             assert scheduler.check_source("JP-HS-01",SOURCES,"manual",lambda *_:"Another change")=="changed"
             assert item(a)["review"] is None
+            history=item(a)["snapshot_history"]
+            assert len(history)==3 and history[1]["review_note"]=="Read source"
+            assert item(b)["snapshot_history"][1]["review_note"] is None
+            assert [c["outcome"] for c in item(a)["check_history"]]==["changed","failed","changed","baseline"]
             assert client.post(f"{b}/{oid}/review",json={"note":"Stale"}).status_code==409
     finally:
         with storage.engine().begin() as conn:

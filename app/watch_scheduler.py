@@ -14,7 +14,7 @@ def schedule_entries():
     if not scheduled_enabled():
         return {}
     return {
-        "regulation-source-"+str(i):{
+        "regulation-source-"+sid:{
             "task":"xportready.check_regulation_source","schedule":crontab(hour=2,minute=i*2),
             "args":(sid,),"options":{"queue":"regulation-watch","expires":3600}
         } for i,sid in enumerate(approved_ids())

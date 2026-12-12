@@ -1,7 +1,9 @@
 "use client";
 import {useEffect,useState} from "react";
 import {api,json,projectPath} from "../lib/api";
-type WatchSource={observation_id:number|null;last_check:{outcome:"baseline"|"changed"|"unchanged"|"failed";trigger:string;error_type:string|null;checked_at:string}|null;review:{note:string;reviewed_at:string}|null;url:string;source_ids:string[];authority:string;status:"not_checked"|"baseline"|"change_detected";observed_at:string|null;last_seen_at:string|null;content_hash?:string;diff:{operation:string;before:string;after:string}[]};
+type CheckEntry={outcome:"baseline"|"changed"|"unchanged"|"failed";trigger:string;error_type:string|null;checked_at:string};
+type SnapshotEntry={id:number;content_hash:string;observed_at:string;last_seen_at:string;previous_id:number|null;review_note:string|null;reviewed_at:string|null};
+type WatchSource={check_history:CheckEntry[];snapshot_history:SnapshotEntry[];observation_id:number|null;last_check:{outcome:"baseline"|"changed"|"unchanged"|"failed";trigger:string;error_type:string|null;checked_at:string}|null;review:{note:string;reviewed_at:string}|null;url:string;source_ids:string[];authority:string;status:"not_checked"|"baseline"|"change_detected";observed_at:string|null;last_seen_at:string|null;content_hash?:string;diff:{operation:string;before:string;after:string}[]};
 type Watch={enabled:boolean;sources:WatchSource[];notice?:string};
 const labels={not_checked:"Belum diperiksa",baseline:"Baseline tercatat",change_detected:"Perubahan terdeteksi"};
 export default function RegulationWatch({projectId}:{projectId:string}){
@@ -30,5 +32,11 @@ export default function RegulationWatch({projectId}:{projectId:string}){
   {s.last_check&&<p className={s.last_check.outcome==="failed"?"error":"muted"}>Pemeriksaan terakhir: {s.last_check.outcome} · {s.last_check.trigger} · {new Date(s.last_check.checked_at).toLocaleString("id-ID")}{s.last_check.error_type?" · "+s.last_check.error_type+" (snapshot sukses sebelumnya tetap disimpan)":""}</p>}
   {s.content_hash&&<p className="muted">SHA-256: {s.content_hash.slice(0,16)}…</p>}
   {s.diff.length>0&&<details><summary>Preview perbedaan teks</summary>{s.diff.map((d,i)=><div className="watch-diff" key={i}><div><small>Sebelum</small><p>{d.before||"—"}</p></div><div><small>Sesudah</small><p>{d.after||"—"}</p></div></div>)}<p className="muted">Preview terbatas, bukan diff hukum lengkap.</p></details>}
+  <details><summary>Riwayat pemeriksaan dan versi halaman</summary>
+    <h3>10 pemeriksaan terakhir</h3>{!s.check_history?.length&&<p className="muted">Belum ada pemeriksaan tercatat.</p>}
+    {s.check_history?.map((c,i)=><div className="line" key={i}><div><strong>{c.outcome}</strong><small>{c.trigger} · {new Date(c.checked_at).toLocaleString("id-ID")}</small></div>{c.error_type&&<span className="pill mismatch">{c.error_type}</span>}</div>)}
+    <h3>10 snapshot terakhir</h3>{!s.snapshot_history?.length&&<p className="muted">Belum ada snapshot.</p>}
+    {s.snapshot_history?.map(o=><div className="line" key={o.id}><div><strong>{o.previous_id?"Perubahan":"Baseline"} · #{o.id}</strong><small>{new Date(o.observed_at).toLocaleString("id-ID")} · {o.content_hash.slice(0,12)}…</small>{o.review_note&&<p>Review proyek: {o.review_note}</p>}</div></div>)}
+  </details>
   {s.status==="change_detected"&&(s.review?<p><strong>Telah ditinjau:</strong> {s.review.note} · <small>{new Date(s.review.reviewed_at).toLocaleString("id-ID")}</small></p>:s.observation_id!==null&&<div><label className="review-label">Catatan review perubahan<textarea rows={2} maxLength={1500} value={notes[s.observation_id]??""} onChange={e=>setNotes(old=>({...old,[s.observation_id!]:e.target.value}))}/></label><button className="primary" disabled={saving||loading||!notes[s.observation_id]?.trim()} onClick={()=>void acknowledge(s)}>Tandai telah ditinjau</button><p className="muted">Review tidak memperbarui corpus atau menetapkan keberlakuan hukum.</p></div>)}</section>)}</>
 }

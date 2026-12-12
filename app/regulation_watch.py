@@ -107,6 +107,19 @@ def project_watch(pid:str):
                 WHERE source_url=:url ORDER BY id DESC LIMIT 1
             """),{"url":url}).mappings().one_or_none()
             item["last_check"]=dict(check) if check else None
+            checks=conn.execute(text("""
+                SELECT outcome,trigger,error_type,checked_at FROM regulation_checks
+                WHERE source_url=:url ORDER BY id DESC LIMIT 10
+            """),{"url":url}).mappings().all()
+            item["check_history"]=[dict(c) for c in checks]
+            observations=conn.execute(text("""
+                SELECT o.id,o.content_hash,o.observed_at,o.last_seen_at,o.previous_id,
+                       r.note AS review_note,r.reviewed_at
+                FROM regulation_observations o LEFT JOIN regulation_reviews r
+                ON r.observation_id=o.id AND r.project_id=:pid
+                WHERE o.source_url=:url ORDER BY o.id DESC LIMIT 10
+            """),{"pid":pid,"url":url}).mappings().all()
+            item["snapshot_history"]=[dict(o) for o in observations]
             item["review"]=None
             item["observation_id"]=None
             if rows:
