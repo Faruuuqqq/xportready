@@ -109,7 +109,7 @@ The Next.js Research agent page exposes the local mode and an explicit provider 
 
 ### Regulation Watch (manual foundation)
 
-Run `python -m scripts.check_regulations` to list curated URLs. After reviewing site access terms and robots guidance, explicitly run `python -m scripts.check_regulations --fetch --source-id JP-HS-01` inside the migrated PostgreSQL API container. The checker only accesses exact curated HTTPS URLs on approved domains, rejects redirects and non-HTML/oversized pages, normalizes visible text, and records changed hashes with timestamps. It never adopts changes into the RAG corpus. A project-scoped read endpoint provides page-change status and bounded plain-text diff previews. Site redirects or access failures are reported by the CLI, not treated as unchanged. The initial snapshots are empty until a successful check; tests use synthetic pages only. Scheduled execution, notifications, regulatory expert validation, and verified legal effective-date updates remain pending.
+Run `python -m scripts.check_regulations` to list curated URLs. After reviewing site access terms and robots guidance, explicitly run `python -m scripts.check_regulations --fetch --source-id JP-HS-01` inside the migrated PostgreSQL API container. The checker only accesses exact curated HTTPS URLs on approved domains, rejects redirects and non-HTML/oversized pages, normalizes visible text, and records changed hashes with timestamps. It never adopts changes into the RAG corpus. The Next.js Regulation watch page displays the observed status, timestamps, source links and bounded plain-text change previews. A project-scoped read endpoint provides page-change status and bounded plain-text diff previews. Site redirects or access failures are reported by the CLI, not treated as unchanged. The initial snapshots are empty until a successful check; tests use synthetic pages only. Scheduled execution, notifications, regulatory expert validation, and verified legal effective-date updates remain pending.
 
 ### Optional Gemini
 
@@ -162,6 +162,8 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 | v0.3 | Next.js workspace, optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented; optional reranking and date filtering; verified legal versions and learned model evaluation pending |
 | v0.4 | OCR, extraction evidence, Redis/Celery jobs, private S3-compatible storage | Implemented; real worker integration CI passed |
 | v0.5 | Controlled LangGraph assessment, structured gap report and human review | Implemented foundation; LLM agent tool planning pending |
+| v0.6 | Controlled Gemini tool selection and read-only research UI | Implemented; live provider test pending |
+| v0.7 | Manual regulatory snapshot monitoring and review UI | Implemented foundation; live checks and scheduling pending |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
 
 ## Frontend checks

@@ -41,3 +41,22 @@ def test_no_key_fallback(client,monkeypatch):
     p=client.post("/api/projects",json={"name":"Demo","weight_kg":500}).json()
     result=client.post("/api/projects/"+p["id"]+"/research-agent",json={"question":"HS code","use_provider":True}).json()
     assert result["selection_mode"]=="local_fallback"
+
+
+def test_provider_request_is_minimized_and_validated(monkeypatch):
+    import httpx
+    monkeypatch.setenv("GEMINI_API_KEY","synthetic-key")
+    sent={}
+    class FakeClient:
+        def __init__(self,**kwargs):pass
+        def __enter__(self):return self
+        def __exit__(self,*args):pass
+        def post(self,url,headers,json):
+            sent.update(json)
+            return httpx.Response(200,request=httpx.Request("POST",url),
+                json={"candidates":[{"content":{"parts":[{"functionCall":{"name":"inspect_requirements","args":{}}}]}}]})
+    monkeypatch.setattr(agent.httpx,"Client",FakeClient)
+    p={"origin":"ID","destination":"JP","name":"PRIVATE NAME","documents":{"invoice":"PRIVATE DOCUMENT"},"roast":"green"}
+    assert agent.provider_plan("checklist",p)==[{"name":"inspect_requirements","args":{}}]
+    assert "PRIVATE" not in str(sent)
+    assert sent["toolConfig"]["functionCallingConfig"]["mode"]=="ANY"

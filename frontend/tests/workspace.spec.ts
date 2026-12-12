@@ -26,6 +26,13 @@ test("export preparation flow connects to actual API",async({page})=>{
   await page.getByRole("button",{name:"Cari bukti & jawab →"}).click();
   await expect(page.getByText("Retrieval: lexical",{exact:true})).toBeVisible();
   await expect(page.getByText(/JP-PLANT-01 ·/).first()).toBeVisible();
+  await page.getByRole("button",{name:"Research agent"}).click();
+  await page.getByLabel("Pertanyaan agent").fill("Periksa kesiapan dokumen invoice");
+  await page.getByRole("button",{name:"Jalankan agent"}).click();
+  await expect(page.getByRole("heading",{name:"Research evidence"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"inspect document findings"})).toBeVisible();
+  await page.getByRole("button",{name:"Regulation watch"}).click();
+  await expect(page.getByText("Regulation watch membutuhkan profil PostgreSQL.")).toBeVisible();
   await page.getByRole("button",{name:"Overview"}).click();
   const download=page.waitForEvent("download");
   await page.getByRole("button",{name:"Unduh laporan JSON"}).click();
