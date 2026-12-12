@@ -1,6 +1,6 @@
 export type Status = "pending" | "review" | "documented";
 export type Kind = "invoice" | "packing";
-export type View = "overview" | "requirements" | "documents" | "advisor" | "sources" | "assessments";
+export type View = "overview" | "requirements" | "documents" | "advisor" | "sources" | "assessments" | "agent";
 export type Source = {id:string;authority:string;title:string;url:string;jurisdiction:string;topic:string;text:string;checked_on:string;score?:number};
 export type Requirement = {id:string;label:string;owner:string;source:string;detail:string;critical:boolean;status:Status};
 export type Fields = {exporter:string;destination:string;product:string;net_weight_kg:string};
