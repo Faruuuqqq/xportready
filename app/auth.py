@@ -155,15 +155,16 @@ def logout(request:Request,response:Response):
     return {"enabled":True,"authenticated":False}
 
 
-async def project_access(request, call_next):
+def is_protected(path):
+    return path in {"/api/projects","/api/organizations"} or path.startswith(("/api/projects/","/api/organizations/"))
+
+async def authorize(request):
+    """Resolve a protected request's principal or an early response."""
     path=request.url.path
     organization=path=="/api/organizations" or path.startswith("/api/organizations/")
-    protected=organization or path=="/api/projects" or path.startswith("/api/projects/")
-    if not protected:
-        return await call_next(request)
     owner=None
     if organization and not enabled():
-        return JSONResponse({"detail":"Organization requires authentication"},status_code=404)
+        return None,JSONResponse({"detail":"Organization requires authentication"},status_code=404)
     if enabled():
         try:
             require_config()
@@ -172,17 +173,10 @@ async def project_access(request, call_next):
             user=await run_in_threadpool(lookup,request.cookies.get(COOKIE))
             if not user:
                 blocked=await rate_limit.enforce(request,category_override="unauthenticated")
-                if blocked:return blocked
+                if blocked:return None,blocked
                 raise HTTPException(401,"Authentication required")
             owner=user["id"]
         except HTTPException as exc:
-            return JSONResponse({"detail":exc.detail},status_code=exc.status_code,headers={"Cache-Control":"no-store"})
+            return None,JSONResponse({"detail":exc.detail},status_code=exc.status_code,headers={"Cache-Control":"no-store"})
     blocked=await rate_limit.enforce(request,owner)
-    if blocked:return blocked
-    token=storage.current_owner.set(owner)
-    try:
-        response=await call_next(request)
-        response.headers["Cache-Control"]="no-store"
-        return response
-    finally:
-        storage.current_owner.reset(token)
+    return owner,blocked

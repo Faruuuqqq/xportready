@@ -28,18 +28,12 @@ async def lifespan(app):
             server.shutdown()
             server.server_close()
 
-async def instrument_http(request,call_next):
-    started=perf_counter()
-    status=500
-    try:
-        response=await call_next(request)
-        status=response.status_code
-        return response
-    finally:
-        method=request.method if request.method in {"GET","POST","PATCH","PUT","DELETE","HEAD","OPTIONS"} else "OTHER"
-        route=getattr(request.scope.get("route"),"path",None) or "unmatched"
-        HTTP.labels(method,route,str(status)).inc()
-        HTTP_TIME.labels(method,route).observe(perf_counter()-started)
+def record_http(scope,status,seconds):
+    method=scope.get("method")
+    method=method if method in {"GET","POST","PATCH","PUT","DELETE","HEAD","OPTIONS"} else "OTHER"
+    route=getattr(scope.get("route"),"path",None) or "unmatched"
+    HTTP.labels(method,route,str(status)).inc()
+    HTTP_TIME.labels(method,route).observe(seconds)
 
 def record_retrieval(mode,rerank,hits,seconds):
     mode=mode if mode in {"lexical","hybrid","lexical_fallback","filtered_empty"} else "other"

@@ -28,3 +28,17 @@ No capacity or production SLO claim. Longer soak runs, live AI workloads, worker
 [Run 48953934320](https://github.com/Faruuuqqq/xportready/actions/runs/48953934320): 10 VU 130.84 req/s, p95 28.07 ms; 50 VU 258.50 req/s, p95 311.02 ms; 100 VU 309.70 req/s, p95 583.39 ms. All had zero HTTP/business errors. The 50/100 VU threshold remains failed. At 100 VU advisor p95 was 620.96 ms, report 458.18 ms, sources 444.13 ms. Runner variation prevents causal attribution from a single repeat.
 
 Next experiment: normalized TF-IDF sparse dot product (equivalent to cosine for L2-normalized vectors), async static source endpoint, separate two-worker 100 VU profile, and 120-second 20 VU short soak. No caching of user questions, no authorization bypass, no threshold changes. Two-worker results are a separate configuration and not directly a single-worker optimization. The short soak is not a production endurance test.
+
+## Sparse TF-IDF and static source endpoint experiment
+
+[Run 48954512913](https://github.com/Faruuuqqq/xportready/actions/runs/48954512913):
+
+| Workload | Requests | req/s | p95 ms | Result |
+|---|---:|---:|---:|---|
+| 10 VU / 1 worker | 4,076 | 134.30 | 23.86 | Pass |
+| 50 VU / 1 worker | 9,716 | 319.36 | 219.65 | Pass |
+| 100 VU / 1 worker | 12,314 | 401.52 | 398.79 | Fail latency |
+| 100 VU / 2 workers | 8,912 | 286.32 | 690.54 | Fail latency |
+| 20 VU / 1 worker / 120 s | 27,830 | 231.29 | 66.82 | Pass |
+
+Zero HTTP/business failures for all five workloads. Two workers were slower on these shared runners; do not scale process count indiscriminately. The 50 VU target passed in this run, not the 100 VU target. Keep the single-worker local default. Next candidate: replace four nested BaseHTTP middleware layers with a single pure-ASGI pipeline that preserves auth-before-parsing, quotas, protected response no-store, headers, metrics and ContextVar lifetime. Regression tests cover concurrent principal isolation and early denial; run the same load matrix without changing thresholds.

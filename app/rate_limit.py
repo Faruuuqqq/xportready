@@ -49,18 +49,10 @@ async def enforce(request,owner=None,category_override=None):
         return JSONResponse({"detail":"Too many requests"},429,headers={"Retry-After":str(retry),"Cache-Control":"no-store"})
     return None
 
-async def public_auth_limit(request,call_next):
-    if request.method=="POST" and request.url.path.rstrip("/") in {"/api/auth/login","/api/auth/register"}:
-        blocked=await enforce(request)
-        if blocked:return blocked
-    return await call_next(request)
-
-async def response_headers(request,call_next):
-    response=await call_next(request)
-    response.headers["X-Content-Type-Options"]="nosniff"
-    response.headers["X-Frame-Options"]="DENY"
-    response.headers["Referrer-Policy"]="no-referrer"
-    response.headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=()"
+def apply_headers(headers):
+    headers["X-Content-Type-Options"]="nosniff"
+    headers["X-Frame-Options"]="DENY"
+    headers["Referrer-Policy"]="no-referrer"
+    headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=()"
     if os.getenv("XPORTREADY_PUBLIC_PROFILE","false")=="true":
-        response.headers["Strict-Transport-Security"]="max-age=31536000"
-    return response
+        headers["Strict-Transport-Security"]="max-age=31536000"

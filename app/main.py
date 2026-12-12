@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
 from app.document_parser import LABELS, extract, parse_document
-from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch, organizations, metrics, citations, evidence_policy, tracing, rate_limit, request_limits
+from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch, organizations, metrics, citations, evidence_policy, tracing, rate_limit, request_limits, request_pipeline
 from datetime import date
 from starlette.concurrency import run_in_threadpool
 import httpx
@@ -27,10 +27,7 @@ app.include_router(research_agent.router)
 app.include_router(regulation_watch.router)
 app.include_router(organizations.router)
 app.add_middleware(request_limits.RequestBodyLimit)
-app.middleware('http')(auth.project_access)
-app.middleware('http')(rate_limit.public_auth_limit)
-app.middleware('http')(rate_limit.response_headers)
-app.middleware('http')(metrics.instrument_http)
+app.add_middleware(request_pipeline.RequestPipeline)
 
 def load(pid):
     p = storage.get_project(pid)
