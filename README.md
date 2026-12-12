@@ -154,3 +154,5 @@ Add the jobs overlay for private document processing; hybrid/rerank overlays for
 Full-stack prototype, browser-only tour, local observability, Kubernetes, static build and HTTPS staging are implemented and tested. No paid cloud resources have been provisioned. Remaining work includes public publication, live Gemini/managed tracing validation, independent legal and claim-level review, verified identity, malware scanning, remaining dependency/advisory review, and repeatable dedicated-runner performance testing.
 
 **Author:** Achmad Faruq Mahdison · [GitHub](https://github.com/Faruuuqqq)
+
+[Release candidate notes](docs/release-notes-rc1.md) · [Product gallery](docs/gallery.md). Gallery publication and pre-release creation use a one-time workflow that requires successful branded application CI and preserves only synthetic browser captures; actual GitHub release status is shown on the Releases page.

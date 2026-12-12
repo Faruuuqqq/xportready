@@ -1,0 +1,120 @@
+name: Portfolio gallery and release candidate
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portfolio-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: xportready-gallery-rc1
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: "48962983263"
+      SOURCE_SHA: d248dfbe05e5a2d796d171ca3783c932a6c9aab5
+    steps:
+      - name: Verify branded application CI
+        run: |
+          gh run watch "$SOURCE_RUN" --exit-status --interval 10
+          test "$(gh run view "$SOURCE_RUN" --json headSha --jq .headSha)" = "$SOURCE_SHA"
+          gh run download "$SOURCE_RUN" --name synthetic-product-screenshots --dir /tmp/screens
+      - name: Select and validate actual synthetic PNG captures
+        run: |
+          mkdir -p gallery
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil,struct
+          names=["00-welcome.png","07-demo-overview.png","06-demo-documents.png","03-advisor.png","04-library.png","08-public-demo.png","05-mobile.png"]
+          for name in names:
+              matches=list(Path("/tmp/screens").rglob(name))
+              assert len(matches)==1, f"{name}: expected exactly one capture, found {len(matches)}"
+              p=matches[0]
+              data=p.read_bytes()
+              assert 1000 < len(data) < 5000000 and data[:8]==b'\x89PNG\r\n\x1a\n'
+              w,h=struct.unpack(">II",data[16:24])
+              assert 300<=w<=3000 and 300<=h<=10000
+              shutil.copyfile(p,Path("gallery")/name)
+              print(name,w,h,len(data))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-gallery
+          path: gallery/
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-gallery
+          path: docs/assets/screenshots/
+      - name: Commit gallery and publish one pre-release
+        run: |
+          set -eu
+          if gh release view v1.0.0-rc.1 >/dev/null 2>&1; then
+            echo 'Release candidate already exists; no changes made.'
+            exit 0
+          fi
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$(git rev-parse HEAD)" || { echo 'main moved; rerun manually on current head'; exit 1; }
+          cat > docs/gallery.md <<'EOF'
+          # Product gallery
+
+          Actual browser captures from the synthetic Playwright workflow [48962983263](https://github.com/Faruuuqqq/xportready/actions/runs/48962983263), source commit d248dfb. No customer records or generated mockups.
+
+          ## Product introduction
+          ![Landing page](assets/screenshots/00-welcome.png)
+
+          ## Authenticated-compatible local workspace demo
+          ![Demo overview](assets/screenshots/07-demo-overview.png)
+
+          ## Document comparison
+          ![Demo documents](assets/screenshots/06-demo-documents.png)
+
+          ## AI advisor (offline evidence)
+          ![Advisor](assets/screenshots/03-advisor.png)
+
+          ## Source library
+          ![Source library](assets/screenshots/04-library.png)
+
+          ## Browser-only public demo
+          ![Public demo](assets/screenshots/08-public-demo.png)
+
+          ## Mobile
+          ![Mobile overview](assets/screenshots/05-mobile.png)
+
+          Screenshots were captured in local synthetic-data browser tests. These are not a live deployment.
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("README.md")
+          s=p.read_text()
+          marker="## Product walkthrough"
+          if "docs/assets/screenshots/07-demo-overview.png" not in s:
+              s=s.replace(marker, "## Product preview\n\n![Actual synthetic demo overview](docs/assets/screenshots/07-demo-overview.png)\n\n[View full screenshot gallery](docs/gallery.md)\n\n"+marker, 1)
+          p.write_text(s)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md docs/gallery.md docs/assets/screenshots/
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs(gallery): preserve verified synthetic product screenshots'
+            git push origin HEAD:main
+          fi
+          gh release create v1.0.0-rc.1 --target "$(git rev-parse HEAD)" --prerelease --title "XportReady v1.0.0-rc.1" --notes-file docs/release-notes-rc1.md
