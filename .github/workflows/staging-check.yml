@@ -1,0 +1,46 @@
+name: Portable HTTPS staging smoke
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'compose.staging.yaml'
+      - 'infrastructure/staging/**'
+      - 'scripts/provision_account.py'
+      - '.github/workflows/staging-check.yml'
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      XPORTREADY_HOST: localhost
+      XPORTREADY_BIND: 127.0.0.1
+      POSTGRES_PASSWORD: synthetic-ci-only-hex
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify only edge has published ports
+        run: |
+          docker compose -f compose.staging.yaml config --format json | python -c 'import json,sys; s=json.load(sys.stdin)["services"]; assert all(not v.get("ports") for k,v in s.items() if k!="edge"); assert all(p["host_ip"]=="127.0.0.1" for p in s["edge"]["ports"])'
+      - run: docker compose -f compose.staging.yaml up -d --build
+      - name: Verify trusted local TLS and authenticated demo
+        run: |
+          for i in $(seq 1 90); do
+            if docker compose -f compose.staging.yaml cp edge:/data/caddy/pki/authorities/local/root.crt /tmp/staging-ca.crt && curl -fsS --cacert /tmp/staging-ca.crt https://localhost/api/health; then break; fi
+            sleep 2
+          done
+          curl -fsS --cacert /tmp/staging-ca.crt https://localhost/api/health
+          curl -fsS --cacert /tmp/staging-ca.crt https://localhost/demo | grep -q 'Demo interaktif'
+          docker compose -f compose.staging.yaml exec -T web python -c 'from scripts.provision_account import provision; provision("operator@example.test","synthetic-password")'
+          test "$(curl -sS --cacert /tmp/staging-ca.crt -o /dev/null -w '%{http_code}' https://localhost/api/projects)" = 401
+          test "$(curl -sS --cacert /tmp/staging-ca.crt -H 'Origin: https://localhost' -H 'Content-Type: application/json' -d '{"email":"no@example.test","password":"synthetic-password"}' -o /dev/null -w '%{http_code}' https://localhost/api/auth/register)" = 403
+          curl -fsS --cacert /tmp/staging-ca.crt -D /tmp/headers -c /tmp/cookies -H 'Origin: https://localhost' -H 'Content-Type: application/json' -d '{"email":"operator@example.test","password":"synthetic-password"}' https://localhost/api/auth/login
+          grep -i '^set-cookie:' /tmp/headers | grep -qi 'secure'
+          grep -i '^set-cookie:' /tmp/headers | grep -qi 'httponly'
+          grep -i '^set-cookie:' /tmp/headers | grep -qi 'samesite=strict'
+          curl -fsS --cacert /tmp/staging-ca.crt -b /tmp/cookies -H 'Origin: https://localhost' -H 'Content-Type: application/json' -d '{}' https://localhost/api/projects/demo | python -c 'import json,sys;p=json.load(sys.stdin);assert p["demo"] and p["documents"]["packing"]["fields"]["net_weight_kg"]=="480"'
+          rm -f /tmp/cookies /tmp/headers
+      - if: always()
+        run: docker compose -f compose.staging.yaml logs --tail=80
+      - if: always()
+        run: docker compose -f compose.staging.yaml down -v

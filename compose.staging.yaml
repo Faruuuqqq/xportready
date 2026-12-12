@@ -1,0 +1,84 @@
+# Independent, minimal authenticated staging profile. Do not merge with local overlays.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: xportready
+      POSTGRES_USER: xportready
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique random hex password}
+    volumes:
+      - staging-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xportready -d xportready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://xportready:${POSTGRES_PASSWORD:?Set a unique random hex password}@db:5432/xportready
+      XPORTREADY_AUTH: required
+      XPORTREADY_ORIGIN: https://${XPORTREADY_HOST:?Set hostname without scheme or path}
+      XPORTREADY_COOKIE_SECURE: "true"
+      XPORTREADY_ALLOW_REGISTRATION: "false"
+      XPORTREADY_RATE_LIMIT: "true"
+      XPORTREADY_RATE_LIMIT_REDIS_URL: redis://redis:6379/2
+      XPORTREADY_PUBLIC_PROFILE: "true"
+      XPORTREADY_RETRIEVAL: lexical
+      XPORTREADY_RERANK: "false"
+      GEMINI_API_KEY: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["sh","-c","alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  frontend:
+    build:
+      context: frontend
+      args:
+        API_UPSTREAM: http://web:8000
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      web:
+        condition: service_healthy
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      XPORTREADY_HOST: ${XPORTREADY_HOST:?Set hostname without scheme or path}
+    ports:
+      - "${XPORTREADY_BIND:-127.0.0.1}:80:80"
+      - "${XPORTREADY_BIND:-127.0.0.1}:443:443"
+    volumes:
+      - ./infrastructure/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - staging-caddy-data:/data
+      - staging-caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_started
+volumes:
+  staging-db:
+  staging-caddy-data:
+  staging-caddy-config:
