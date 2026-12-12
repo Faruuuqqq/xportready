@@ -2,6 +2,7 @@
 import Link from "next/link";
 import {useState} from "react";
 import Icon from "../icons";
+import BrandMark from "../brand-mark";
 import source from "./sample-source.json";
 
 const portfolioOnly=process.env.NEXT_PUBLIC_PORTFOLIO_ONLY==="true";
@@ -18,7 +19,7 @@ export default function PublicDemo(){
  const progress=Math.round(checked.filter(Boolean).length/requirements.length*100);
  function reset(){setWeight("480");setChecked([false,false,true,false,false,false,false]);setQuestion("documents");setShowEvidence(false);setStep(0)}
  return <div className="welcome demo-public">
-  <header className="welcome-nav"><Link href="/welcome" className="welcome-brand"><span className="brandmark"><Icon name="arrow" size={23}/></span>XportReady</Link><nav aria-label="Demo navigation"><Link className="secondary" href="/welcome">Tentang produk</Link>{portfolioOnly?<a className="primary" href="https://github.com/Faruuuqqq/xportready">Source code</a>:<Link className="primary" href="/">Workspace asli</Link>}</nav></header>
+  <header className="welcome-nav"><Link href="/welcome" className="welcome-brand"><span className="brandmark"><BrandMark/></span>XportReady</Link><nav aria-label="Demo navigation"><Link className="secondary" href="/welcome">Tentang produk</Link>{portfolioOnly?<a className="primary" href="https://github.com/Faruuuqqq/xportready">Source code</a>:<Link className="primary" href="/">Workspace asli</Link>}</nav></header>
   <main className="public-demo-main">
    <div className="demo-banner"><Icon name="info"/><div><strong>Demo interaktif · tanpa akun</strong><p>Simulasi browser dengan data sintetis. Tidak memanggil API, tidak menyimpan proyek, tidak menjalankan model AI, dan bukan penilaian hukum.</p></div><button className="secondary" onClick={reset}>Reset demo</button></div>
    <div className="heading"><div><p className="eyebrow">GUIDED PRODUCT TOUR</p><h1>Priangan Coffee · Japan</h1><p className="muted">Indonesia → Jepang · Green coffee · 500 kg</p></div><span className="route">Skenario sintetis</span></div>

@@ -19,7 +19,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
-app=FastAPI(title='ExportReady',version='0.9.0',lifespan=metrics.lifespan,description='Local export readiness prototype; not official clearance or legal advice.')
+app=FastAPI(title='XportReady API',version='1.0.0rc1',lifespan=metrics.lifespan,description='Evidence-first export preparation prototype for Indonesia-to-Japan coffee shipments. Synthetic data only; not legal advice or regulatory certification. See docs/api.md for authenticated request examples and optional profiles.',openapi_tags=[{'name':'document jobs','description':'Private uploads, asynchronous extraction, fenced retries and explicit application.'},{'name':'assessment workflows','description':'Reviewable assessment snapshots; not legal approval.'}])
 app.include_router(auth.router)
 app.include_router(document_jobs.router)
 app.include_router(assessments.router)

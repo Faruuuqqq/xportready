@@ -1,5 +1,7 @@
 # XportReady
 
+![XportReady — Export with clarity](docs/assets/banner.svg)
+
 **Evidence-first export intelligence for Indonesian coffee exporters entering the Japanese market.**
 
 ![Application CI](https://github.com/Faruuuqqq/xportready/actions/workflows/ci.yml/badge.svg?branch=main)
@@ -133,6 +135,8 @@ Open http://localhost:4173. This build contains the public tour and landing page
 Add the jobs overlay for private document processing; hybrid/rerank overlays for learned retrieval; observability/tracing overlays for metrics and traces; and opt-in watch scheduling for approved sources. See the [configuration guide](docs/configuration.md) for exact combinations. For an isolated VPS demo, use [portable HTTPS staging](docs/staging-vps.md). [Kind](infrastructure/kubernetes/README.md) and [AWS Terraform](infrastructure/terraform/aws-demo/README.md) are alternative infrastructure profiles, not hosted deployments.
 
 ## Documentation
+
+[System design & ERD](docs/architecture.md) · [API walkthrough](docs/api.md) · [Architecture decisions](docs/adr/README.md) · [Interview guide](docs/interview.md) · [Product gallery](docs/gallery.md)
 
 | Document | Contents |
 |---|---|
