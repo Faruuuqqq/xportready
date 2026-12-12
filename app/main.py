@@ -1,9 +1,9 @@
 """ExportReady local, single-user prototype. Not a compliance certification service."""
-import json, os, re, sqlite3, uuid, io
+import json, os, re, uuid, io
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from typing import Literal
-from contextlib import contextmanager
+from app import storage
 import httpx
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
@@ -16,26 +16,19 @@ from sklearn.metrics.pairwise import cosine_similarity
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
-app=FastAPI(title='ExportReady',version='0.1.0',description='Local export readiness prototype; not official clearance or legal advice.')
-
-@contextmanager
-def db():
-    path=os.getenv('EXPORTREADY_DB',str(ROOT/'data/exportready.db'))
-    with sqlite3.connect(path) as c:
-        c.row_factory=sqlite3.Row
-        c.execute('CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY, payload TEXT NOT NULL)')
-        yield c
+app=FastAPI(title='ExportReady',version='0.2.0',description='Local export readiness prototype; not official clearance or legal advice.')
 
 def load(pid):
-    with db() as c:
-        row=c.execute('SELECT payload FROM projects WHERE id=?',(pid,)).fetchone()
-    if not row: raise HTTPException(404,'Project tidak ditemukan')
-    return json.loads(row['payload'])
+    p = storage.get_project(pid)
+    if p is None:
+        raise HTTPException(404, 'Project tidak ditemukan')
+    return p
+
 
 def save(p):
-    with db() as c:
-        c.execute('INSERT INTO projects VALUES (?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload',(p['id'],json.dumps(p,ensure_ascii=False)))
+    storage.save_project(p)
     return p
+
 
 class ProjectInput(BaseModel):
     name:str=Field(min_length=1,max_length=100)
@@ -78,12 +71,12 @@ def requirements(p):
     return rows
 
 @app.get('/api/health')
-def health(): return {'status':'ok','llm_configured':bool(os.getenv('GEMINI_API_KEY')),'scope':'ID → JP coffee only'}
+def health(): return {'status':'ok','llm_configured':bool(os.getenv('GEMINI_API_KEY')),'scope':'ID → JP coffee only','storage':storage.backend_name()}
 @app.get('/api/sources')
 def sources(): return SOURCES
 @app.get('/api/projects')
 def projects():
-    with db() as c: return [json.loads(r['payload']) for r in c.execute('SELECT payload FROM projects ORDER BY rowid DESC')]
+    return storage.list_projects()
 @app.post('/api/projects',status_code=201)
 def create_project(body:ProjectInput):
     p=body.model_dump();p.update(id=uuid.uuid4().hex,origin='ID',destination='JP',documents={})

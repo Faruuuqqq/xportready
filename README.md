@@ -4,11 +4,11 @@
 
 A local, single-user portfolio prototype combining contextual export checklists, source-grounded retrieval, and deterministic document comparison. It is not a legal advisory service, regulatory certification, or export clearance.
 
-## What works in v0.1
+## What works in v0.2 (database foundation)
 
 - Four six-digit coffee HS-code candidates from roast and decaffeination attributes.
 - Seven-item contextual checklist with authority, owner, source and user-recorded progress.
-- SQLite project persistence; multiple projects within one local workspace.
+- SQLite default or PostgreSQL JSONB project persistence; explicit Alembic migrations and pgvector extension. Multiple projects within one local workspace.
 - PDF (text-based) and TXT document extraction and editable fields.
 - Cross-document comparison of invoice and packing list, including shipment weight.
 - Seven curated public-source summaries with authority, jurisdiction, topic, review date and URL.
@@ -36,6 +36,16 @@ Windows PowerShell: activate with `.venv\Scripts\Activate.ps1` instead.
 
 Alternative: `docker compose up --build`. Compose binds to localhost and persists the SQLite state in a volume.
 
+### PostgreSQL (opt-in)
+
+```bash
+docker compose -f compose.yaml -f compose.postgres.yaml up --build
+```
+
+The overlay starts PostgreSQL 16 with pgvector, waits for database health and applies Alembic migrations. The default Compose setup remains SQLite. The default database password is local-development-only; use a URL-safe secret if overriding it. The database port is not published by the overlay.
+
+For an existing standalone PostgreSQL instance, install pgvector, set `DATABASE_URL=postgresql+psycopg://...`, run `alembic upgrade head`, then start FastAPI. To copy a previous SQLite file into the migrated database, run `python -m scripts.import_sqlite /path/to/exportready.db` from an environment with that same URL and dependencies. The importer is insert-only and does not delete or overwrite existing rows. Back up your data first. PostgreSQL currently stores project payloads in JSONB, not a fully normalized schema.
+
 ### Optional Gemini
 
 Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the environment, then restart the API. For Docker Compose, copy .env.example to .env and set the values. The backend never exposes the key to the browser. The model default in the example is gemini-2.5-flash; choose a model supported by your account.
@@ -56,7 +66,7 @@ Without a key, the advisor presents retrieved evidence rather than pretending to
 ```mermaid
 flowchart TD
   UI[Browser dashboard] --> API[FastAPI]
-  API --> DB[(SQLite)]
+  API --> DB[(SQLite or PostgreSQL)]
   API --> Rules[Conditional checklist and HS rules]
   API --> Doc[PDF/TXT extraction]
   Doc --> Check[Deterministic comparison]
@@ -81,7 +91,7 @@ Local verification: nine API tests passed and JavaScript syntax check passed. Th
 | Milestone | Scope | Status |
 |---|---|---|
 | v0.1 | Local assessment, documents, retrieval, tests | Implemented |
-| v0.2 | PostgreSQL, pgvector, migrations, authentication and workspace isolation | Planned |
+| v0.2 | PostgreSQL, pgvector extension and migrations | Implemented; authentication and isolation pending |
 | v0.3 | Multilingual learned embeddings, hybrid search, version-aware retrieval | Planned |
 | v0.4 | OCR, object storage, Redis/Celery jobs and extraction evidence | Planned |
 | v0.5 | Controlled LangGraph workflows and human approval | Planned |
@@ -92,6 +102,6 @@ Local verification: nine API tests passed and JavaScript syntax check passed. Th
 - Indonesia to Japan, green or roasted coffee only; the six-digit HS candidate is not binding national tariff classification.
 - Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
 - No authentication, tenant isolation, OCR for scanned PDFs, file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
-- TF-IDF uses lexical features; no learned embedding, vector database or agent runtime is present yet.
+- TF-IDF uses lexical features; no learned embedding or vector search pipeline is present yet; pgvector is installed only in the PostgreSQL profile. No agent runtime yet.
 - Uploaded files are parsed, not retained as originals; local extracted fields persist. Parsing is size/page-limited but not sandboxed.
 - Concurrent updates may overwrite project data. No production security or availability claim.
