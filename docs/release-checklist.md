@@ -40,3 +40,13 @@ Do not label the release production-ready. No live cloud resources, official com
 [Advanced load run 48953654388](https://github.com/Faruuuqqq/xportready/actions/runs/48953654388): 10 VU and 20 VU authenticated workloads passed; 50 and 100 VU missed the p95 latency threshold despite zero HTTP/business failures. See [performance investigation](performance.md). Do not mark advanced performance as passed until verified.
 
 See [performance](performance.md) for subsequent successful and failed 100 VU runs; passing once is not a stable capacity guarantee. See [supply chain](supply-chain.md) for the critical scanner gate and remediation attempt. No production release tag is published by this checklist.
+
+## Portfolio and staging verification
+
+- [x] Redesigned workspace and authenticated one-click demo ([48957419188](https://github.com/Faruuuqqq/xportready/actions/runs/48957419188))
+- [x] Browser-only public tour and static export subpath verification ([48958809282](https://github.com/Faruuuqqq/xportready/actions/runs/48958809282))
+- [x] Trusted local HTTPS staging, secure cookies, disabled registration and authenticated demo creation ([48959004556](https://github.com/Faruuuqqq/xportready/actions/runs/48959004556))
+- [ ] Publish static portfolio with operator approval
+- [ ] Public full-stack hosting and live provider validation
+
+The latest application CI [48959004602](https://github.com/Faruuuqqq/xportready/actions/runs/48959004602) passed. Release engineering [48959004534](https://github.com/Faruuuqqq/xportready/actions/runs/48959004534) passed all other jobs but both 100 VU latency thresholds failed. See performance.md for exact measurements.
