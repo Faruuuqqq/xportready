@@ -18,10 +18,15 @@ jobs:
       - run: node --check static/app.js
       - run: python -m evaluation.benchmark --mode lexical
       - run: python -m evaluation.quality --mode lexical --output retrieval-quality.json
+      - run: python -m evaluation.quality --mode lexical --dataset evaluation/quality_cases_v2.json --output retrieval-quality-v2.json
+      - run: python -m evaluation.advisor_policy --output advisor-policy.json
       - uses: actions/upload-artifact@v4
         with:
           name: retrieval-quality-lexical
-          path: retrieval-quality.json
+          path: |
+            retrieval-quality.json
+            retrieval-quality-v2.json
+            advisor-policy.json
   postgres:
     runs-on: ubuntu-latest
     services:

@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/rag-model-eval.yml'
+      - 'data/regulations.json'
+      - 'evaluation/quality_cases_v2.json'
 permissions:
   contents: read
 jobs:
@@ -40,10 +42,10 @@ jobs:
       - run: alembic upgrade head
       - run: python -m scripts.index_regulations
       - run: mkdir -p evaluation-results
-      - run: python -m evaluation.quality --mode lexical --output evaluation-results/lexical.json
-      - run: python -m evaluation.quality --mode semantic --output evaluation-results/semantic.json
-      - run: python -m evaluation.quality --mode hybrid --output evaluation-results/hybrid.json
-      - run: python -m evaluation.quality --mode hybrid-rerank --output evaluation-results/hybrid-rerank.json
+      - run: python -m evaluation.quality --mode lexical --dataset evaluation/quality_cases_v2.json --output evaluation-results/lexical.json
+      - run: python -m evaluation.quality --mode semantic --dataset evaluation/quality_cases_v2.json --output evaluation-results/semantic.json
+      - run: python -m evaluation.quality --mode hybrid --dataset evaluation/quality_cases_v2.json --output evaluation-results/hybrid.json
+      - run: python -m evaluation.quality --mode hybrid-rerank --dataset evaluation/quality_cases_v2.json --output evaluation-results/hybrid-rerank.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -78,10 +78,11 @@ def main():
     parser.add_argument("--mode",choices=["lexical","semantic","hybrid","hybrid-rerank"],default="lexical")
     parser.add_argument("--top-k",type=int,choices=range(1,11),default=3)
     parser.add_argument("--output",type=Path)
+    parser.add_argument("--dataset",type=Path,default=ROOT/"quality_cases.json")
     args=parser.parse_args()
     os.environ["XPORTREADY_RETRIEVAL"]="hybrid" if args.mode.startswith("hybrid") else "lexical"
     os.environ["XPORTREADY_RERANK"]="true" if args.mode=="hybrid-rerank" else "false"
-    cases=json.loads((ROOT/"quality_cases.json").read_text())
+    cases=json.loads(args.dataset.read_text())
     result=evaluate(cases,args.mode,args.top_k)
     output=json.dumps(result,ensure_ascii=False,indent=2)
     if args.output:args.output.write_text(output+"\n")
