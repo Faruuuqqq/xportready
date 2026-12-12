@@ -115,3 +115,7 @@ The recovery integration suite also includes a dedicated live worker interruptio
 The visual workspace now groups navigation by Preparation, Intelligence and Administration, applies a consistent enterprise palette and metric hierarchy, and captures real synthetic demo screenshots through Playwright. Download `synthetic-product-screenshots` from a successful frontend workflow; screenshots are CI artifacts, not design mockups or a deployed product URL.
 
 [Unreleased changelog](CHANGELOG.md) · [Demo walkthrough and actual screenshots](docs/demo-script.md) · [Current release gates](docs/release-checklist.md).
+
+### Product UI v2
+
+Visit `/welcome` for the product landing page, and `/` for the interactive workspace. The redesign retains the existing API and access controls, adds vector navigation icons, collapsible desktop navigation, a mobile navigation toggle, checklist filters, side-by-side extracted-field comparison, split advisor/evidence panels and agent step visualization. Landing page metrics are explicitly illustrative; workspace metrics are derived from API data. Browser verification and screenshot capture run in CI.

@@ -43,6 +43,7 @@ test("export preparation flow connects to actual API",async({page})=>{
 test("source library filters and narrow viewport",async({page})=>{
   await page.setViewportSize({width:360,height:780});
   await page.goto("/");
+  await page.getByRole("button",{name:"Buka navigasi"}).click();
   await page.getByRole("button",{name:"Source library"}).click();
   await page.getByLabel("Cari sumber regulasi").fill("JP-DOC-01");
   await expect(page.getByRole("heading",{name:"Documents for import clearance (FAQ 1107)"})).toBeVisible();
@@ -85,7 +86,27 @@ test("capture actual synthetic product screens",async({page},testInfo)=>{
   await expect(page.getByText("11 dari 11 sumber")).toBeVisible();
   await capture("04-library");
   await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button",{name:"Buka navigasi"}).click();
   await page.getByRole("button",{name:"Overview",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Priangan Coffee · Japan",exact:true})).toBeVisible();
   await capture("05-mobile");
+});
+
+
+test("welcome page and responsive workspace navigation",async({page},testInfo)=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto("/welcome");
+  await expect(page.getByRole("heading",{name:/Persiapkan ekspor/})).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath("00-welcome.png"),fullPage:true});
+  await page.getByRole("link",{name:"Buka workspace"}).first().click();
+  await expect(page.getByRole("button",{name:"Overview",exact:true})).toBeEnabled();
+  await page.getByRole("button",{name:"Ringkas sidebar"}).click();
+  await expect(page.locator(".shell")).toHaveClass(/compact/);
+  await page.getByRole("button",{name:"Perluas sidebar"}).click();
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button",{name:"Buka navigasi"}).click();
+  await page.getByRole("button",{name:"Source library"}).click();
+  await expect(page.getByRole("heading",{name:"Sumber regulasi"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Buka navigasi"})).toHaveAttribute("aria-expanded","false");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
