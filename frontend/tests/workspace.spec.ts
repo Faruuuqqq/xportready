@@ -131,3 +131,31 @@ test("one-click demo uses actual project data and preserves existing projects",a
   expect(await page.locator("#project-select").inputValue()).toBe(pid);
   await page.screenshot({path:testInfo.outputPath("07-demo-overview.png"),fullPage:true});
 });
+
+
+test("public interactive demo works without API and resets local state",async({page},testInfo)=>{
+  const requests:string[]=[];
+  await page.route("**/api/**",route=>{requests.push(route.request().url());return route.abort()});
+  await page.goto("/demo");
+  await expect(page.getByText("Demo interaktif · tanpa akun",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:/Documents/}).click();
+  await expect(page.getByRole("status")).toContainText("20 kg");
+  await page.getByRole("button",{name:"Samakan berat menjadi 500 kg"}).click();
+  await expect(page.getByRole("status")).toContainText("Berat konsisten");
+  await page.getByRole("button",{name:/Checklist/}).click();
+  await page.getByRole("checkbox",{name:/Packing list/}).check();
+  await expect(page.getByText("29% terdokumentasi")).toBeVisible();
+  await page.getByRole("button",{name:/Evidence/}).click();
+  await page.getByRole("button",{name:"Lihat contoh hasil"}).click();
+  await expect(page.getByText(/ID-DOC-01 ·/)).toBeVisible();
+  await page.getByLabel("Pertanyaan contoh").selectOption("tariff");
+  await page.getByRole("button",{name:"Lihat contoh hasil"}).click();
+  await expect(page.getByRole("status")).toContainText("Contoh abstention");
+  await page.getByRole("button",{name:"Reset demo"}).click();
+  await page.getByRole("button",{name:/Documents/}).click();
+  await expect(page.getByRole("status")).toContainText("20 kg");
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+  await page.screenshot({path:testInfo.outputPath("08-public-demo.png"),fullPage:true});
+  expect(requests).toEqual([]);
+});
