@@ -7,23 +7,23 @@ services:
       interval: 5s
       timeout: 3s
       retries: 15
-  minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: ["server", "/data"]
+  object-storage:
+    image: chrislusf/seaweedfs:4.57
+    command: ["mini", "-dir=/data", "-master.telemetry=false"]
     environment:
-      MINIO_ROOT_USER: ${XPORTREADY_S3_ACCESS_KEY:-xportready-demo}
-      MINIO_ROOT_PASSWORD: ${XPORTREADY_S3_SECRET_KEY:-local-demo-secret}
+      AWS_ACCESS_KEY_ID: ${XPORTREADY_S3_ACCESS_KEY:-xportready-demo}
+      AWS_SECRET_ACCESS_KEY: ${XPORTREADY_S3_SECRET_KEY:-local-demo-secret}
     volumes:
-      - objectdata:/data
+      - seaweeddata:/data
   bucket-init:
     build:
       context: .
     depends_on:
-      minio:
+      object-storage:
         condition: service_started
     environment: &objectenv
       XPORTREADY_OBJECT_STORE: s3
-      XPORTREADY_S3_ENDPOINT: http://minio:9000
+      XPORTREADY_S3_ENDPOINT: http://object-storage:8333
       XPORTREADY_S3_ACCESS_KEY: ${XPORTREADY_S3_ACCESS_KEY:-xportready-demo}
       XPORTREADY_S3_SECRET_KEY: ${XPORTREADY_S3_SECRET_KEY:-local-demo-secret}
       XPORTREADY_S3_BUCKET: xportready-private
@@ -57,4 +57,4 @@ services:
       XPORTREADY_OCR: "true"
     command: ["sh", "-c", "python -m scripts.wait_for_jobs && exec celery -A app.tasks:celery_app worker --loglevel=INFO --concurrency=1 --uid=nobody"]
 volumes:
-  objectdata:
+  seaweeddata:

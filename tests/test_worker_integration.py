@@ -9,7 +9,7 @@ from sqlalchemy import text
 from app.main import app
 from app import storage, object_store
 
-@pytest.mark.skipif(os.getenv("XPORTREADY_TEST_REAL_JOBS")!="true",reason="Requires dedicated Redis, MinIO, and PostgreSQL")
+@pytest.mark.skipif(os.getenv("XPORTREADY_TEST_REAL_JOBS")!="true",reason="Requires dedicated Redis, SeaweedFS, and PostgreSQL")
 def test_real_worker_pipeline(monkeypatch,tmp_path):
     monkeypatch.setenv("DATABASE_URL",os.environ["TEST_DATABASE_URL"])
     monkeypatch.setenv("XPORTREADY_JOBS","true")
@@ -45,6 +45,15 @@ def test_real_worker_pipeline(monkeypatch,tmp_path):
                 assert job["state"]=="succeeded",job
                 assert job["result"]["fields"]["net_weight_kg"]=="500"
                 assert client.get(path+"/document-jobs/"+jid+"/original").content==body
+                # Direct unauthenticated S3 reads must fail.
+                import boto3
+                from botocore import UNSIGNED
+                from botocore.config import Config
+                from botocore.exceptions import ClientError
+                anonymous=boto3.client("s3",endpoint_url=os.environ["XPORTREADY_S3_ENDPOINT"],region_name="us-east-1",config=Config(signature_version=UNSIGNED,s3={"addressing_style":"path"}))
+                with pytest.raises(ClientError) as denied:
+                    anonymous.get_object(Bucket=object_store.bucket(),Key=key)
+                assert denied.value.response["ResponseMetadata"]["HTTPStatusCode"] in (401,403)
                 assert client.post(path+"/document-jobs/"+jid+"/apply").status_code==200
                 assert client.get(path).json()["documents"]["invoice"]["fields"]["exporter"]=="Demo Coffee"
         finally:
