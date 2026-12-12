@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
 from app.document_parser import LABELS, extract, parse_document
-from app import document_jobs, regulatory_search, assessments, research_agent
+from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch
 from datetime import date
 from starlette.concurrency import run_in_threadpool
 import httpx
@@ -25,6 +25,7 @@ app.include_router(auth.router)
 app.include_router(document_jobs.router)
 app.include_router(assessments.router)
 app.include_router(research_agent.router)
+app.include_router(regulation_watch.router)
 app.middleware('http')(auth.project_access)
 
 def load(pid):

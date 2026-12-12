@@ -107,6 +107,10 @@ The PostgreSQL profile supports a bounded LangGraph workflow: collect curated ev
 
 The Next.js Research agent page exposes the local mode and an explicit provider opt-in. POST `/api/projects/{pid}/research-agent` with a question and optional `use_provider: true`. LangGraph selects and executes at most three read-only tools: public regulatory search, project requirements, and document findings. Gemini function calling is opt-in and selects tools only; the server validates names and arguments and executes them within the authenticated project context. Tool results stay local, and the model receives only the user question and non-identifying product attributes. Do not include confidential information in the question. Without a key or on provider failure, the endpoint labels a local deterministic fallback. No model-chosen project IDs, arbitrary URLs, shell commands or writes are allowed. Tool results are returned as evidence, not an LLM compliance decision. Live provider calls have not been verified with credentials.
 
+### Regulation Watch (manual foundation)
+
+Run `python -m scripts.check_regulations` to list curated URLs. After reviewing site access terms and robots guidance, explicitly run `python -m scripts.check_regulations --fetch --source-id JP-HS-01` inside the migrated PostgreSQL API container. The checker only accesses exact curated HTTPS URLs on approved domains, rejects redirects and non-HTML/oversized pages, normalizes visible text, and records changed hashes with timestamps. It never adopts changes into the RAG corpus. A project-scoped read endpoint provides page-change status and bounded plain-text diff previews. Site redirects or access failures are reported by the CLI, not treated as unchanged. The initial snapshots are empty until a successful check; tests use synthetic pages only. Scheduled execution, notifications, regulatory expert validation, and verified legal effective-date updates remain pending.
+
 ### Optional Gemini
 
 Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the environment, then restart the API. For Docker Compose, copy .env.example to .env and set the values. The backend never exposes the key to the browser. The model default in the example is gemini-2.5-flash; choose a model supported by your account.
@@ -168,7 +172,7 @@ From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx 
 
 - Indonesia to Japan, green or roasted coffee only; the six-digit HS candidate is not binding national tariff classification.
 - Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
-- Account isolation is opt-in and per-user, not organization RBAC. Optional OCR handles blank-text scanned PDF pages; no file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
+- Account isolation is opt-in and per-user, not organization RBAC. Optional OCR handles blank-text scanned PDF pages; no file authenticity verification; manual page-change monitoring foundation only. Do not expose the demo publicly or upload sensitive documents.
 - Default retrieval is lexical. Optional hybrid retrieval requires the embedding extras, model weights, and a migrated/indexed PostgreSQL database. Learned-model performance is not independently evaluated. LangGraph runs a bounded deterministic assessment; Optional Gemini tool selection is bounded and read-only; there is no autonomous action execution.
 - Synchronous uploads are parsed without retaining originals. The asynchronous profile retains private originals; no automatic retention policy. Parsing is size/page-limited but not fully sandboxed.
 - Project mutations are serialized; stale asynchronous document results require a new upload. No production security or availability claim.
