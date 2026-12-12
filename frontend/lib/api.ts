@@ -25,3 +25,6 @@ export function json(method:string, body:unknown):RequestInit {
   return {method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
 }
 export const projectPath = (id:string) => "/projects/"+encodeURIComponent(id);
+
+export type DocumentJob = {id:string;project_id:string;kind:Kind;filename:string;sha256:string;state:"queued"|"running"|"succeeded"|"failed"|"applied";attempt:number;result:Document|null;error:string|null;created_at:string;updated_at:string};
+export type JobList = {enabled:boolean;jobs:DocumentJob[]};

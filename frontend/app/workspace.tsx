@@ -1,6 +1,8 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useCallback, type FormEvent, type ReactNode } from "react";
 import { api, json, projectPath, ApiError, type Answer, type Fields, type Kind, type Project, type ProjectInput, type Report, type Session, type Source, type Status, type View } from "../lib/api";
+
+import DocumentJobs from "./document-jobs";
 
 const views: {id:View;label:string;symbol:string}[] = [
   {id:"overview",label:"Overview",symbol:"▦"},
@@ -32,6 +34,9 @@ export default function Workspace(){
   const [sources,setSources]=useState<Source[]>([]);
   const [view,setView]=useState<View>("overview");
   const [busy,setBusy]=useState(false);
+  const [jobsEnabled,setJobsEnabled]=useState(false);
+  const [jobRevision,setJobRevision]=useState(0);
+  const onJobsAvailability=useCallback((enabled:boolean)=>setJobsEnabled(enabled),[]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [question,setQuestion]=useState("");
@@ -88,7 +93,7 @@ export default function Workspace(){
   }
   function upload(e:FormEvent<HTMLFormElement>,kind:Kind){
     e.preventDefault();const form=e.currentTarget;const data=new FormData(form);if(!project)return;const pid=project.id;
-    void run(async()=>{await api(projectPath(pid)+"/documents/"+kind,{method:"POST",body:data});await refresh(pid);form.reset()});
+    void run(async()=>{if(jobsEnabled){await api(projectPath(pid)+"/document-jobs/"+kind,{method:"POST",body:data});setJobRevision(n=>n+1)}else{await api(projectPath(pid)+"/documents/"+kind,{method:"POST",body:data});await refresh(pid)}form.reset()});
   }
   function edit(e:FormEvent<HTMLFormElement>,kind:Kind){
     e.preventDefault();const data=new FormData(e.currentTarget);if(!project)return;const pid=project.id;
@@ -102,7 +107,7 @@ export default function Workspace(){
     if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
     const anchor=document.createElement("a");anchor.href=url;anchor.download="xportready-report.json";anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  const selectProject=(id:string)=>void run(async()=>{setAnswer(null);setQuestion("");await refresh(id)});
+  const selectProject=(id:string)=>void run(async()=>{setAnswer(null);setQuestion("");setJobsEnabled(false);await refresh(id)});
   const signOut=()=>void run(async()=>{await api("/auth/logout",json("POST",{}));setSession({enabled:true,authenticated:false});setProjects([]);setReport(null);setAnswer(null);setQuestion("")});
   const changeView=(next:View)=>{setView(next);setError("")};
   return <div className="shell">
@@ -125,7 +130,7 @@ export default function Workspace(){
         </>:view==="requirements"?<>
           <Heading eyebrow="PREPARATION CHECKLIST" title="Persyaratan ekspor" subtitle="Daftar terarah berdasarkan konteks produk dan sumber resmi." action={<span className="route">{report.progress}% terdokumentasi</span>}/><Panel>{project.requirements.map(r=><div className="line requirement" key={r.id}><div><h3>{r.label}</h3><small>{r.owner} · <SourceLink source={sourceById(r.source)}/></small><p>{r.detail}</p></div><select aria-label={"Status "+r.label} value={r.status} disabled={busy} onChange={e=>changeStatus(r.id,e.target.value as Status)}>{(["pending","review","documented"] as Status[]).map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></div>)}</Panel><p className="notice">Status ditandai pengguna, bukan persetujuan otoritas. Checklist belum mencakup seluruh kewajiban.</p>
         </>:view==="documents"?<>
-          <Heading eyebrow="DOCUMENT INTELLIGENCE" title="Pemeriksaan dokumen" subtitle="Bandingkan data invoice dan packing list."/><div className="two">{(["invoice","packing"] as Kind[]).map(kind=>{const d=project.documents[kind];return <Panel key={kind}><h2>{kind==="invoice"?"Commercial invoice":"Packing list"}</h2><form className="upload" onSubmit={e=>upload(e,kind)}><label>PDF atau TXT<input aria-label={"File "+kind} name="file" type="file" accept=".pdf,.txt" required/></label><button className="primary" disabled={busy}>Unggah &amp; ekstrak</button></form>{d?<><small>{d.filename}</small><form key={JSON.stringify(d.fields)} onSubmit={e=>edit(e,kind)}>{(Object.keys(fieldLabels) as (keyof Fields)[]).map(k=><label key={k}>{fieldLabels[k]}<input name={k} defaultValue={d.fields[k]}/>{d.evidence?.[k]&&<small>{d.evidence[k]?.method==="manual"?"Koreksi manual":("Halaman "+d.evidence[k]?.page+" · "+d.evidence[k]?.method?.toUpperCase())}</small>}</label>)}<button className="secondary" disabled={busy}>Simpan koreksi</button></form></>:<p className="muted">Belum ada dokumen.</p>}</Panel>})}</div><Panel><h2>Hasil validasi</h2>{report.findings.map((f,i)=><div className="line" key={i}><div><strong>{f.field}</strong><small>{f.message}</small></div><Pill value={f.severity}/></div>)}</Panel><p className="notice">Ekstraksi berbasis label terbatas. Periksa nilai terhadap dokumen asli. PDF scan memerlukan profil OCR opsional.</p>
+          <Heading eyebrow="DOCUMENT INTELLIGENCE" title="Pemeriksaan dokumen" subtitle="Bandingkan data invoice dan packing list."/><div className="two">{(["invoice","packing"] as Kind[]).map(kind=>{const d=project.documents[kind];return <Panel key={kind}><h2>{kind==="invoice"?"Commercial invoice":"Packing list"}</h2><form className="upload" onSubmit={e=>upload(e,kind)}><label>PDF atau TXT<input aria-label={"File "+kind} name="file" type="file" accept=".pdf,.txt" required/></label><button className="primary" disabled={busy}>{jobsEnabled?"Unggah ke antrean":"Unggah & ekstrak"}</button></form>{d?<><small>{d.filename}</small><form key={JSON.stringify(d.fields)} onSubmit={e=>edit(e,kind)}>{(Object.keys(fieldLabels) as (keyof Fields)[]).map(k=><label key={k}>{fieldLabels[k]}<input name={k} defaultValue={d.fields[k]}/>{d.evidence?.[k]&&<small>{d.evidence[k]?.method==="manual"?"Koreksi manual":("Halaman "+d.evidence[k]?.page+" · "+d.evidence[k]?.method?.toUpperCase())}</small>}</label>)}<button className="secondary" disabled={busy}>Simpan koreksi</button></form></>:<p className="muted">Belum ada dokumen.</p>}</Panel>})}</div><Panel><h2>Hasil validasi</h2>{report.findings.map((f,i)=><div className="line" key={i}><div><strong>{f.field}</strong><small>{f.message}</small></div><Pill value={f.severity}/></div>)}</Panel><DocumentJobs key={project.id} projectId={project.id} revision={jobRevision} onApplied={()=>refresh(project.id)} disabled={busy} onAvailability={onJobsAvailability}/><p className="notice">Ekstraksi berbasis label terbatas. Periksa nilai terhadap dokumen asli. PDF scan memerlukan profil OCR opsional.</p>
         </>:<>
           <Heading eyebrow="REGULATORY INTELLIGENCE" title="AI Export Advisor" subtitle="Cari jawaban berdasarkan bukti regulasi yang terkurasi."/><Panel><div className="suggestions">{questions.map(q=><button className="secondary" key={q} disabled={busy} onClick={()=>setQuestion(q)}>{q}</button>)}</div><form onSubmit={ask}><label>Pertanyaan<textarea value={question} onChange={e=>setQuestion(e.target.value)} required minLength={3} maxLength={1200} rows={3} placeholder="Tanyakan persyaratan ekspor kopi…"/></label><button className="primary" disabled={busy}>Cari bukti &amp; jawab →</button></form>{busy&&!answer&&<p className="muted">Memproses permintaan…</p>}{answer&&<div className="answer" aria-live="polite"><div className="inline"><span className="tag">{answer.mode==="llm"?"Gemini RAG":answer.mode==="abstain"?"Bukti tidak cukup":"Evidence retrieval"}</span><small>Retrieval: {answer.retrieval_mode??"lexical"}</small></div><p className="answer-text">{answer.answer}</p>{answer.sources.map(s=><div className="citation" key={s.id}><strong>{s.id} · {s.title}</strong><p>{s.text}</p><small><SourceLink source={s}/> · {s.checked_on}</small></div>)}</div>}</Panel><p className="notice">Jawaban bukan nasihat hukum atau izin ekspor. Jangan masukkan informasi rahasia.</p>
         </>}
