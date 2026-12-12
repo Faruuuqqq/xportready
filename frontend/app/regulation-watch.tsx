@@ -6,7 +6,7 @@ type SnapshotEntry={id:number;content_hash:string;observed_at:string;last_seen_a
 type WatchSource={check_history:CheckEntry[];snapshot_history:SnapshotEntry[];observation_id:number|null;last_check:{outcome:"baseline"|"changed"|"unchanged"|"failed";trigger:string;error_type:string|null;checked_at:string}|null;review:{note:string;reviewed_at:string}|null;url:string;source_ids:string[];authority:string;status:"not_checked"|"baseline"|"change_detected";observed_at:string|null;last_seen_at:string|null;content_hash?:string;diff:{operation:string;before:string;after:string}[]};
 type Watch={enabled:boolean;sources:WatchSource[];notice?:string};
 const labels={not_checked:"Belum diperiksa",baseline:"Baseline tercatat",change_detected:"Perubahan terdeteksi"};
-export default function RegulationWatch({projectId}:{projectId:string}){
+export default function RegulationWatch({projectId,readOnly=false}:{projectId:string;readOnly?:boolean}){
   const [data,setData]=useState<Watch|null>(null);
   const [error,setError]=useState("");
   const [revision,setRevision]=useState(0);
@@ -19,7 +19,7 @@ export default function RegulationWatch({projectId}:{projectId:string}){
     return()=>{live=false}
   },[projectId,revision]);
   async function acknowledge(s:WatchSource){
-    if(s.observation_id===null)return;
+    if(readOnly||s.observation_id===null)return;
     setSaving(true);setError("");
     try{await api(projectPath(projectId)+"/regulation-watch/"+s.observation_id+"/review",json("POST",{note:notes[s.observation_id]}));setRevision(x=>x+1)}catch(e){setError(e instanceof Error?e.message:"Review gagal")}finally{setSaving(false)}
   }
@@ -38,5 +38,5 @@ export default function RegulationWatch({projectId}:{projectId:string}){
     <h3>10 snapshot terakhir</h3>{!s.snapshot_history?.length&&<p className="muted">Belum ada snapshot.</p>}
     {s.snapshot_history?.map(o=><div className="line" key={o.id}><div><strong>{o.previous_id?"Perubahan":"Baseline"} · #{o.id}</strong><small>{new Date(o.observed_at).toLocaleString("id-ID")} · {o.content_hash.slice(0,12)}…</small>{o.review_note&&<p>Review proyek: {o.review_note}</p>}</div></div>)}
   </details>
-  {s.status==="change_detected"&&(s.review?<p><strong>Telah ditinjau:</strong> {s.review.note} · <small>{new Date(s.review.reviewed_at).toLocaleString("id-ID")}</small></p>:s.observation_id!==null&&<div><label className="review-label">Catatan review perubahan<textarea rows={2} maxLength={1500} value={notes[s.observation_id]??""} onChange={e=>setNotes(old=>({...old,[s.observation_id!]:e.target.value}))}/></label><button className="primary" disabled={saving||loading||!notes[s.observation_id]?.trim()} onClick={()=>void acknowledge(s)}>Tandai telah ditinjau</button><p className="muted">Review tidak memperbarui corpus atau menetapkan keberlakuan hukum.</p></div>)}</section>)}</>
+  {s.status==="change_detected"&&(s.review?<p><strong>Telah ditinjau:</strong> {s.review.note} · <small>{new Date(s.review.reviewed_at).toLocaleString("id-ID")}</small></p>:s.observation_id!==null&&<div><label className="review-label">Catatan review perubahan<textarea rows={2} readOnly={readOnly} maxLength={1500} value={notes[s.observation_id]??""} onChange={e=>setNotes(old=>({...old,[s.observation_id!]:e.target.value}))}/></label><button className="primary" disabled={saving||loading||readOnly||!notes[s.observation_id]?.trim()} onClick={()=>void acknowledge(s)}>Tandai telah ditinjau</button><p className="muted">Review tidak memperbarui corpus atau menetapkan keberlakuan hukum.</p></div>)}</section>)}</>
 }

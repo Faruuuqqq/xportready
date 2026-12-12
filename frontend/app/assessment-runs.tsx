@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {api,json,projectPath,type AssessmentRun} from "../lib/api";
-export default function AssessmentRuns({projectId}:{projectId:string}){
+export default function AssessmentRuns({projectId,readOnly=false}:{projectId:string;readOnly?:boolean}){
   const [runs,setRuns]=useState<AssessmentRun[]>([]);
   const [enabled,setEnabled]=useState<boolean|null>(null);
   const [busy,setBusy]=useState(false);
@@ -28,7 +28,7 @@ export default function AssessmentRuns({projectId}:{projectId:string}){
   return <>
     {error&&<p className="error" role="alert">{error}</p>}
     {enabled===null?<section className="panel">Memuat assessment…</section>:!enabled?<section className="panel">Riwayat assessment membutuhkan profil PostgreSQL.</section>:<>
-    <section className="panel"><div className="panel-head"><div><h2>Generate compliance draft</h2><p className="muted">LangGraph · curated evidence · deterministic gap analysis</p></div><button className="primary" disabled={busy} onClick={()=>void action(()=>api(path,{method:"POST"}))}>Buat assessment</button></div><p className="notice">Review laporan bukan persetujuan ekspor. Sumber regulasi dan bukti dokumen masih perlu dikonfirmasi.</p></section>
+    <section className="panel"><div className="panel-head"><div><h2>Generate compliance draft</h2><p className="muted">LangGraph · curated evidence · deterministic gap analysis</p></div><button className="primary" disabled={busy||readOnly} onClick={()=>void action(()=>api(path,{method:"POST"}))}>Buat assessment</button></div><p className="notice">Review laporan bukan persetujuan ekspor. Sumber regulasi dan bukti dokumen masih perlu dikonfirmasi.</p></section>
     {!runs.length&&<section className="panel">Belum ada draf assessment.</section>}
     {runs.map(run=><section className="panel assessment" key={run.id}>
       <div className="panel-head"><div><h2>{run.result.project_name}</h2><small>{new Date(run.created_at).toLocaleString("id-ID")}</small></div><span className={"job-state "+(run.stale?"failed":run.state==="awaiting_review"?"queued":"applied")}>{run.stale?"Snapshot usang":run.state==="awaiting_review"?"Menunggu review":run.state==="reviewed"?"Telah direview":"Ditolak"}</span></div>
@@ -37,7 +37,7 @@ export default function AssessmentRuns({projectId}:{projectId:string}){
       {run.result.gaps.map(g=><div className="line" key={g.id}><div><strong>{g.label}</strong><p>{g.reason}</p><small>{g.owner}{g.source_ids.length?" · "+g.source_ids.join(", "):""}</small></div><span className={"pill "+(g.severity==="critical"?"mismatch":"review")}>{g.severity==="critical"?"Critical":"Review"}</span></div>)}
       <details><summary>Sumber dan workflow trace</summary>{run.result.evidence.map(s=><p key={s.id}><a href={s.url.startsWith("https://")?s.url:undefined} target="_blank" rel="noreferrer">{s.id} · {s.authority}</a> · {s.title}</p>)}<p className="muted">{run.result.trace.join(" → ")}</p></details>
       <p className="notice">{run.result.notice}</p>
-      {run.state==="awaiting_review"?<div><label className="review-label">Catatan review<textarea rows={2} maxLength={1500} value={notes[run.id]??""} onChange={e=>setNotes(old=>({...old,[run.id]:e.target.value}))}/></label><div className="job-actions"><button className="primary" disabled={busy||run.stale||!notes[run.id]?.trim()} onClick={()=>void action(()=>api(path+"/"+run.id+"/review",json("POST",{decision:"reviewed",note:notes[run.id]})))}>Tandai telah direview</button><button className="secondary" disabled={busy||!notes[run.id]?.trim()} onClick={()=>void action(()=>api(path+"/"+run.id+"/review",json("POST",{decision:"rejected",note:notes[run.id]})))}>Tolak draf</button></div></div>:<p><strong>Catatan review: </strong>{run.review_note}</p>}
+      {run.state==="awaiting_review"?<div><label className="review-label">Catatan review<textarea rows={2} readOnly={readOnly} maxLength={1500} value={notes[run.id]??""} onChange={e=>setNotes(old=>({...old,[run.id]:e.target.value}))}/></label><div className="job-actions"><button className="primary" disabled={busy||readOnly||run.stale||!notes[run.id]?.trim()} onClick={()=>void action(()=>api(path+"/"+run.id+"/review",json("POST",{decision:"reviewed",note:notes[run.id]})))}>Tandai telah direview</button><button className="secondary" disabled={busy||readOnly||!notes[run.id]?.trim()} onClick={()=>void action(()=>api(path+"/"+run.id+"/review",json("POST",{decision:"rejected",note:notes[run.id]})))}>Tolak draf</button></div></div>:<p><strong>Catatan review: </strong>{run.review_note}</p>}
       <button className="secondary" onClick={()=>download(run)}>Unduh snapshot JSON</button>
     </section>)}</>}
   </>

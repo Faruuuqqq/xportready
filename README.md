@@ -113,7 +113,7 @@ Run `python -m scripts.check_regulations` to list curated URLs. After reviewing 
 
 ### Organization workspaces (v0.8)
 
-Authenticated PostgreSQL accounts can create shared workspaces. Personal projects remain private. POST /api/projects?organization_id=ID creates a shared project. Owners manage admins, editors and viewers; admins manage editors/viewers only. Editors can mutate shared projects; viewers can read documents/reports and use read-only advisor/research. Access is enforced by membership-aware SQL. Key successful organization and project mutations write audit events in the same transaction. Revocation applies on subsequent access checks; already in-flight operations may complete. Audit entries are append-only through the application, not tamper-proof against database administrators. Latest 100 entries are available to owners/admins. Direct addition by existing demo account email is not a verified email invitation. Use synthetic accounts; no owner transfer, organization deletion or personal project migration.
+Authenticated PostgreSQL accounts can create shared workspaces. Personal projects remain private. POST /api/projects?organization_id=ID creates a shared project. Owners manage admins, editors and viewers; admins manage editors/viewers only. Editors can mutate shared projects; viewers can read documents/reports and use read-only advisor/research. Access is enforced by membership-aware SQL. Key successful organization and project mutations write audit events in the same transaction. Revocation applies on subsequent access checks; already in-flight operations may complete. Audit entries are append-only through the application, not tamper-proof against database administrators. Latest 100 entries are available to owners/admins. The Next.js Organizations page supports organization creation, membership management, project workspace selection, read-only viewer controls and audit browsing. Direct addition by existing demo account email is not a verified email invitation. Use synthetic accounts; no owner transfer, organization deletion or personal project migration.
 
 ### Optional Gemini
 
@@ -168,6 +168,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 | v0.5 | Controlled LangGraph assessment, structured gap report and human review | Implemented |
 | v0.6 | Controlled Gemini tool selection and read-only research UI | Implemented; live provider test pending |
 | v0.7 | Opt-in scheduled monitoring, check audit and snapshot review | Implemented; live checks and deployment verification pending |
+| v0.8 | Organizations, membership roles, project isolation and audit trail | Implemented; CI verification pending |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
 
 ## Frontend checks
