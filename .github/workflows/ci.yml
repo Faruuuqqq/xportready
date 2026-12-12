@@ -65,6 +65,20 @@ jobs:
         run: docker rm -f xportready-objects || true
   frontend:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: xportready
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: xportready
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U xportready -d xportready"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
     defaults:
       run:
         working-directory: frontend
@@ -82,6 +96,9 @@ jobs:
       - run: pip install -r ../requirements.txt
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: DATABASE_URL="postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready" alembic upgrade head
+        working-directory: .
+      - run: E2E_AUTH_DATABASE_URL="postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready" npm run test:e2e
   ocr:
     runs-on: ubuntu-latest
     steps:

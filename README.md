@@ -173,7 +173,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 
 ## Frontend checks
 
-From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx playwright install chromium`, and `npm run test:e2e` (Python backend dependencies also required). The browser test starts a dedicated local FastAPI/SQLite instance and verifies project creation, checklist update, document upload, citation retrieval and report download. Do not run it against real customer data. A committed npm lockfile is still pending.
+From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx playwright install chromium`, and `npm run test:e2e` (Python backend dependencies also required). The browser test starts a dedicated local FastAPI/SQLite instance and verifies project creation, checklist update, document upload, citation retrieval and report download. Do not run it against real customer data. A separate authenticated PostgreSQL browser scenario covers organization creation, adding a viewer, shared projects, read-only controls and membership revocation. Run it only against a disposable migrated database by setting E2E_AUTH_DATABASE_URL; the test leaves synthetic records. A committed npm lockfile is still pending.
 
 ## Limitations
 
