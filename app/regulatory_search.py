@@ -8,6 +8,8 @@ from functools import lru_cache
 import logging
 import math
 import os
+from time import perf_counter
+from app import metrics
 
 from app import vector_search
 
@@ -67,6 +69,7 @@ def rank_candidates(question, candidates, top_k, scorer=score_pairs):
 
 
 def search(question,project,sources,lexical,*,jurisdiction=None,topic=None,as_of=None,top_k=3):
+    started=perf_counter()
     eligible={s["id"] for s in sources if eligibility(s,project,jurisdiction,topic,as_of)}
     candidate_k=min(10,max(top_k,len(eligible))) if os.getenv("XPORTREADY_RERANK","false")=="true" else top_k
     hits,mode=vector_search.select_evidence(question,sources,
@@ -82,6 +85,7 @@ def search(question,project,sources,lexical,*,jurisdiction=None,topic=None,as_of
             rerank_mode="fallback"
     elif os.getenv("XPORTREADY_RERANK","false")=="true":
         rerank_mode="no_candidates"
+    metrics.record_retrieval(mode,rerank_mode,hits,perf_counter()-started)
     return hits[:top_k],mode,{
         "jurisdiction":jurisdiction,"topic":topic,"as_of":as_of.isoformat() if as_of else None,
         "eligible_sources":len(eligible),"corpus_sources":len(sources),"reranking":rerank_mode,

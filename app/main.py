@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
 from app.document_parser import LABELS, extract, parse_document
-from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch, organizations
+from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch, organizations, metrics, citations
 from datetime import date
 from starlette.concurrency import run_in_threadpool
 import httpx
@@ -20,7 +20,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
-app=FastAPI(title='ExportReady',version='0.8.0',description='Local export readiness prototype; not official clearance or legal advice.')
+app=FastAPI(title='ExportReady',version='0.9.0',lifespan=metrics.lifespan,description='Local export readiness prototype; not official clearance or legal advice.')
 app.include_router(auth.router)
 app.include_router(document_jobs.router)
 app.include_router(assessments.router)
@@ -28,6 +28,7 @@ app.include_router(research_agent.router)
 app.include_router(regulation_watch.router)
 app.include_router(organizations.router)
 app.middleware('http')(auth.project_access)
+app.middleware('http')(metrics.instrument_http)
 
 def load(pid):
     p = storage.get_project(pid)
@@ -144,8 +145,9 @@ async def generate(question,p,hits):
         async with httpx.AsyncClient(timeout=25) as client:
             r=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':key},json={'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'temperature':0.1}})
             r.raise_for_status(); text='\n'.join(x.get('text','') for x in r.json()['candidates'][0]['content']['parts']).strip()
-        ids=set(re.findall(r'\[([A-Z]+-[A-Z]+-\d+)\]',text))
-        if text and ids and ids.issubset({h['id'] for h in hits}):return text
+        outcome=citations.validate(text,{h['id'] for h in hits})
+        metrics.CITATIONS.labels(outcome).inc()
+        if outcome=='valid':return text
     except (httpx.HTTPError,KeyError,IndexError,TypeError,ValueError): pass
     return None
 
@@ -155,8 +157,11 @@ async def advisor(pid:str,body:Question):
     hits, retrieval_mode, provenance = await run_in_threadpool(
         regulatory_search.search, body.question, p, SOURCES, retrieve,
         jurisdiction=body.jurisdiction, topic=body.topic, as_of=body.as_of)
-    if not hits:return {'mode':'abstain','retrieval_mode':retrieval_mode,'provenance':provenance,'answer':'Bukti yang relevan atau tanggal keberlakuan yang terverifikasi tidak ditemukan dalam corpus terbatas. Konfirmasi kepada otoritas terkait.','sources':[]}
+    if not hits:
+        metrics.answer('abstain')
+        return {'mode':'abstain','retrieval_mode':retrieval_mode,'provenance':provenance,'answer':'Bukti yang relevan atau tanggal keberlakuan yang terverifikasi tidak ditemukan dalam corpus terbatas. Konfirmasi kepada otoritas terkait.','sources':[]}
     answer=await generate(body.question,p,hits)
+    metrics.answer('llm' if answer else 'extractive')
     return {'mode':'llm' if answer else 'extractive','retrieval_mode':retrieval_mode,'provenance':provenance,'answer':answer or '\n\n'.join(f"[{s['id']}] {s['text']}" for s in hits),'sources':hits,'notice':'Ringkasan sumber terkurasi; bukan keputusan kepatuhan. Verifikasi sumber terbaru.'}
 
 
