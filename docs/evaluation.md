@@ -32,3 +32,16 @@ python -m evaluation.quality --dataset evaluation/quality_cases_v2.json --mode l
 python -m evaluation.advisor_policy
 ```
 The second command uses temporary SQLite and disables external calls. Do not report its answerable non-abstention as answer accuracy.
+
+## V2 measured results
+
+[Learned evaluation run 48952243253](https://github.com/Faruuuqqq/xportready/actions/runs/48952243253), 11 sources and 39 cases, same corpus/dataset for all four methods.
+
+| Mode | Recall@3 | Precision@3 | MRR | nDCG@3 | Negative retrieval abstention | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Lexical | 1.000 | .348 | 1.000 | 1.000 | .353 | 1.01 |
+| Semantic | .818 | .288 | .795 | .801 | .824 | 22.56 |
+| Hybrid | 1.000 | .348 | .977 | .983 | .353 | 34.02 |
+| Hybrid + rerank | 1.000 | .348 | .977 | .983 | .353 | 125.06 |
+
+[Offline advisor policy run 48952243256](https://github.com/Faruuuqqq/xportready/actions/runs/48952243256): 22/22 answerable non-abstentions, 14/17 negative abstentions. The related-source retrieval alone abstained on 6/17 negatives. These are distinct measurements; no claim-level factuality or independent validation is implied.

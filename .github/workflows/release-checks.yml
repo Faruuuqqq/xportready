@@ -1,0 +1,117 @@
+name: Release engineering checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/release-checks.yml'
+      - 'benchmarks/**'
+      - 'compose*.yaml'
+      - 'infrastructure/**'
+permissions:
+  contents: read
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: xportready
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: xportready
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U xportready -d xportready"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready
+      XPORTREADY_AUTH: local
+      XPORTREADY_RETRIEVAL: lexical
+      XPORTREADY_RERANK: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: alembic upgrade head
+      - run: |
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/xportready-api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/xportready-api.log
+          exit 1
+      - run: |
+          mkdir -p benchmark-results
+          chmod 777 benchmark-results
+          docker run --rm --network host -v "$PWD:/work" -w /work grafana/k6:1.2.3 run benchmarks/api-smoke.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-postgres-lexical
+          path: benchmark-results/
+          if-no-files-found: warn
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GRAFANA_ADMIN_PASSWORD: synthetic-ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate optional full stack composition
+        run: docker compose -f compose.yaml -f compose.postgres.yaml -f compose.auth.yaml -f compose.frontend.yaml -f compose.jobs.yaml -f compose.watch.yaml -f compose.observability.yaml -f compose.tracing.yaml -f compose.security.yaml config --quiet
+      - name: Start lightweight stack
+        run: docker compose -f compose.yaml -f compose.postgres.yaml -f compose.observability.yaml -f compose.tracing.yaml up -d --build
+      - name: Verify API, metrics and tracing receivers
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:8000/api/health && curl -fsS http://localhost:9090/-/ready && curl -fsS http://localhost:3001/api/health && curl -fsS http://localhost:16686/api/services; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8000/api/health
+          curl -fsS http://localhost:9090/-/ready
+          curl -fsS http://localhost:3001/api/health
+          curl -fsS http://localhost:16686/api/services
+          pid=$(curl -fsS -H 'Content-Type: application/json' -d '{"name":"CI smoke","weight_kg":5}' http://localhost:8000/api/projects | python -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+          curl -fsS -H 'Content-Type: application/json' -d '{"question":"invoice packing list"}' "http://localhost:8000/api/projects/$pid/advisor"
+          for i in $(seq 1 30); do
+            if curl -fsSG http://localhost:9090/api/v1/query --data-urlencode 'query=up{job="xportready-api"}' | python -c 'import sys,json; assert any(r["value"][1]=="1" for r in json.load(sys.stdin)["data"]["result"])' && curl -fsS http://localhost:16686/api/services | python -c 'import sys,json; assert "xportready-api" in json.load(sys.stdin)["data"]'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - if: always()
+        run: docker compose -f compose.yaml -f compose.postgres.yaml -f compose.observability.yaml -f compose.tracing.yaml logs --tail=100
+      - if: always()
+        run: docker compose -f compose.yaml -f compose.postgres.yaml -f compose.observability.yaml -f compose.tracing.yaml down -v
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install pip-audit
+      - name: Python advisory scan
+        run: pip-audit -r requirements.txt --format json --output python-audit.json
+        continue-on-error: true
+      - name: Node advisory scan
+        working-directory: frontend
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm audit --json > ../node-audit.json
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit-reports
+          path: |
+            python-audit.json
+            node-audit.json
+          if-no-files-found: warn
