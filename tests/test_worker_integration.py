@@ -82,7 +82,7 @@ def test_live_worker_kill_and_manual_retry(monkeypatch,tmp_path):
     monkeypatch.setenv("XPORTREADY_AUTH","local")
     monkeypatch.setenv("XPORTREADY_OBJECT_STORE","s3")
     queue="crash-drill-"+uuid.uuid4().hex
-    monkeypatch.setattr(celery_app.conf,"task_default_queue",queue)
+    monkeypatch.setitem(celery_app.conf,"task_default_queue",queue)
     marker=tmp_path/"claimed"
     monkeypatch.setenv("CRASH_DRILL_MARKER",str(marker))
     body=b"Exporter: Crash Recovery Demo\nDestination: Japan\nProduct: Arabica\nNet weight: 500 kg"
