@@ -2,7 +2,7 @@ import {test,expect,type Page} from "@playwright/test";
 
 test("organization creation, member access and viewer restrictions",async({browser})=>{
   test.setTimeout(90000);
-  const ownerContext=await browser.newContext(), viewerContext=await browser.newContext();
+  const ownerContext=await browser.newContext({baseURL:"http://localhost:3000"}), viewerContext=await browser.newContext({baseURL:"http://localhost:3000"});
   const owner=await ownerContext.newPage(),viewer=await viewerContext.newPage();
   const nonce=Date.now().toString();
   const ownerEmail="owner-"+nonce+"@example.test",viewerEmail="viewer-"+nonce+"@example.test";
@@ -15,9 +15,12 @@ test("organization creation, member access and viewer restrictions",async({brows
     await page.getByRole("button",{name:"Daftar",exact:true}).click();
     await expect(page.getByRole("button",{name:"Organizations",exact:true})).toBeEnabled();
   }
+  owner.setDefaultTimeout(10000);viewer.setDefaultTimeout(10000);
   try{
+    console.log("Register viewer and owner");
     await register(viewer,viewerEmail);
     await register(owner,ownerEmail);
+    console.log("Open organization workspace");
     await owner.getByRole("button",{name:"Organizations",exact:true}).click();
     await owner.getByLabel("Nama organisasi").fill(organization);
     await owner.getByRole("button",{name:"Buat organisasi",exact:true}).click();
@@ -31,6 +34,7 @@ test("organization creation, member access and viewer restrictions",async({brows
     await dialog.getByLabel("Nama proyek").fill(project);
     await dialog.getByRole("button",{name:"Buat proyek →"}).click();
     await expect(owner.getByRole("heading",{name:project,exact:true})).toBeVisible();
+    console.log("Reload viewer");
     await viewer.reload();
     await expect(viewer.getByRole("heading",{name:project,exact:true})).toBeVisible();
     await viewer.getByRole("button",{name:"Requirements"}).click();
@@ -46,5 +50,5 @@ test("organization creation, member access and viewer restrictions",async({brows
     await expect(owner.getByText("member.removed",{exact:true})).toBeVisible();
     await viewer.reload();
     await expect(viewer.getByText("Siapkan proyek ekspor kopi",{exact:true})).toBeVisible();
-  }finally{await ownerContext.close();await viewerContext.close()}
+  }finally{await Promise.allSettled([ownerContext.close(),viewerContext.close()])}
 });

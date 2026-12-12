@@ -17,6 +17,11 @@ jobs:
       - run: python -m pytest -q
       - run: node --check static/app.js
       - run: python -m evaluation.benchmark --mode lexical
+      - run: python -m evaluation.quality --mode lexical --output retrieval-quality.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-quality-lexical
+          path: retrieval-quality.json
   postgres:
     runs-on: ubuntu-latest
     services:
@@ -99,6 +104,12 @@ jobs:
       - run: DATABASE_URL="postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready" alembic upgrade head
         working-directory: .
       - run: E2E_AUTH_DATABASE_URL="postgresql+psycopg://xportready:test-only@127.0.0.1:5432/xportready" npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: frontend-test-diagnostics
+          path: frontend/test-results/
+          retention-days: 3
   ocr:
     runs-on: ubuntu-latest
     steps:
