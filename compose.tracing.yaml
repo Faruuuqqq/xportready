@@ -1,0 +1,10 @@
+# Local trace inspection; metadata only, no automatic request or LLM capture.
+services:
+  web:
+    environment:
+      XPORTREADY_TRACING_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
+  jaeger:
+    image: jaegertracing/jaeger:2.9.0
+    ports:
+      - "127.0.0.1:16686:16686"

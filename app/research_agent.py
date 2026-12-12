@@ -11,7 +11,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from langgraph.graph import StateGraph, START, END
-from app import storage, regulatory_search
+from app import storage, regulatory_search, tracing
 
 router=APIRouter(prefix="/api/projects",tags=["research agent"])
 TOOLS=[
@@ -86,12 +86,14 @@ def local_plan(question):
         calls.append({"name":"inspect_document_findings","args":{}})
     return calls
 
+@tracing.operation('agent.plan')
 def plan(state):
     calls=provider_plan(state["question"],state["project"]) if state["use_provider"] else None
     return {"calls":calls or local_plan(state["question"]),
             "selection_mode":"gemini_tool_calling" if calls else ("local_fallback" if state["use_provider"] else "local"),
             "trace":["select_read_only_tools"]}
 
+@tracing.operation('agent.execute')
 def execute(state):
     from app.main import SOURCES,retrieve,compare
     p=state["project"]
@@ -117,9 +119,11 @@ builder.add_edge("execute",END)
 graph=builder.compile()
 
 @router.post("/{pid}/research-agent")
+@tracing.operation("agent.request")
 def research(pid:str,body:AgentQuestion):
     p=storage.get_project(pid)
     if p is None:raise HTTPException(404,"Project tidak ditemukan")
     state=graph.invoke({"question":body.question,"project":p,"use_provider":body.use_provider})
+    tracing.outcome("agent.mode",state["selection_mode"])
     return {"selection_mode":state["selection_mode"],"calls":state["calls"],"results":state["results"],"trace":state["trace"],
             "notice":"Hasil alat bersifat pendukung persiapan dan memerlukan review. Tidak ada perubahan data atau keputusan kepatuhan."}

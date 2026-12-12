@@ -9,7 +9,7 @@ import logging
 import math
 import os
 from time import perf_counter
-from app import metrics
+from app import metrics,tracing
 
 from app import vector_search
 
@@ -68,6 +68,7 @@ def rank_candidates(question, candidates, top_k, scorer=score_pairs):
     return [{**s,"rerank_score":round(float(score),6)} for s,score in ranked[:top_k]]
 
 
+@tracing.operation('rag.retrieve')
 def search(question,project,sources,lexical,*,jurisdiction=None,topic=None,as_of=None,top_k=3):
     started=perf_counter()
     eligible={s["id"] for s in sources if eligibility(s,project,jurisdiction,topic,as_of)}

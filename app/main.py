@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
 from app.document_parser import LABELS, extract, parse_document
-from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch, organizations, metrics, citations, evidence_policy
+from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch, organizations, metrics, citations, evidence_policy, tracing
 from datetime import date
 from starlette.concurrency import run_in_threadpool
 import httpx
@@ -135,6 +135,7 @@ def retrieve(question,p,top_k=3,eligible_ids=None):
     ranked=sorted(range(len(SOURCES)),key=lambda i:scores[i],reverse=True)
     return [{**SOURCES[i],'score':round(float(scores[i]),4)} for i in ranked if scores[i]>=0.055 and (eligible_ids is None or SOURCES[i]['id'] in eligible_ids)][:top_k]
 
+@tracing.operation('advisor.generation')
 async def generate(question,p,hits):
     key=os.getenv('GEMINI_API_KEY'); model=os.getenv('GEMINI_MODEL','gemini-2.5-flash')
     if not key:return None
@@ -150,11 +151,13 @@ async def generate(question,p,hits):
             return 'ABSTAIN'
         outcome=citations.validate(text,{h['id'] for h in hits})
         metrics.CITATIONS.labels(outcome).inc()
+        tracing.outcome('citation.outcome',outcome)
         if outcome=='valid':return text
     except (httpx.HTTPError,KeyError,IndexError,TypeError,ValueError): pass
     return None
 
 @app.post('/api/projects/{pid}/advisor')
+@tracing.operation('advisor.request')
 async def advisor(pid:str,body:Question):
     p=load(pid)
     hits, retrieval_mode, provenance = await run_in_threadpool(

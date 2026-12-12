@@ -2,6 +2,7 @@
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
 from app.regulatory_search import eligibility
+from app import tracing
 
 class AssessmentState(TypedDict,total=False):
     project:dict
@@ -64,6 +65,7 @@ builder.add_edge("assess","report")
 builder.add_edge("report",END)
 graph=builder.compile()
 
+@tracing.operation('assessment.run')
 def run(project,sources,findings):
     state=graph.invoke({"project":project,"sources":sources,"findings":findings})
     return {**state["report"],"trace":state["trace"]}
