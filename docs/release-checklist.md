@@ -1,0 +1,25 @@
+# Release candidate verification
+
+## Measured local/CI baseline
+
+[Release engineering run 48952653618](https://github.com/Faruuuqqq/xportready/actions/runs/48952653618) completed successfully. A 30-second k6 test with 10 virtual users, one FastAPI process, PostgreSQL, and lexical/extractive advisor executed 3,509 HTTP requests at approximately 115.69 requests/s, p95 56.25 ms, HTTP failures 0%, business-check failures 0%. This is a short synthetic workload; no Gemini, auth, rate limiter, OCR, internet traffic, or capacity ceiling was tested. Thresholds were p95 under 300 ms and both failure rates under 1%.
+
+The same release workflow verified a local Compose API, Prometheus scrape, Grafana health and Jaeger service ingestion. Dependency advisory reports were generated (report-only scans). Python audit reported no known vulnerabilities in its scanned environment, not a comprehensive security assurance.
+
+[Rate limiting CI 48952532403](https://github.com/Faruuuqqq/xportready/actions/runs/48952532403) passed, including real Redis quota concurrency and PostgreSQL integration. The rate limiter is opt-in and fails closed on Redis connection failure.
+
+## Release gates
+
+- [x] Baseline regression and authenticated organization browser tests
+- [x] Real embedding and reranker evaluation (39 author-labeled cases)
+- [x] Real Redis atomic quota integration
+- [x] Offline PostgreSQL k6 baseline
+- [x] Local metrics and trace ingestion smoke test
+- [ ] Verify latest kind rollout and Terraform validation
+- [ ] Commit reproducible dependency locks, assess all advisories, scan images
+- [ ] Independent legal and claim-level factuality evaluation
+- [ ] Live Gemini and optional external OTLP validation with explicit credentials
+- [ ] Harden identity, public ingress, network policies, backup/restore, deployment secrets
+- [ ] Authorized cloud deployment and authenticated load/recovery benchmark
+
+Do not label the release production-ready. No live cloud resources, official compliance approval, or security certification are claimed.

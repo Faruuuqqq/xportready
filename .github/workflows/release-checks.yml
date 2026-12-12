@@ -146,3 +146,16 @@ jobs:
         run: |
           kubectl -n xportready get pods,svc,pvc
           kubectl -n xportready logs deployment/api --tail=50 || true
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infrastructure/terraform/aws-demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform init -backend=false -input=false
+      - run: terraform fmt -check
+      - run: terraform validate

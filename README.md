@@ -215,3 +215,7 @@ The release-checks workflow runs a k6 baseline against a disposable PostgreSQL i
 ### Local Kubernetes profile
 
 See [infrastructure/kubernetes](infrastructure/kubernetes/README.md) for a disposable kind cluster with PostgreSQL, Redis, a single API replica and Next.js frontend. Internal ClusterIP services only, no cloud resources or public ingress. The release workflow builds and loads both images and checks the rollout and unauthenticated access rejection. This profile omits OCR workers, object storage, scheduled monitoring and learned retrieval. Production orchestration and Terraform are separate follow-up work; do not use local HTTP cookies in a public environment.
+
+### AWS demo infrastructure (Terraform)
+
+See [Terraform AWS demo](infrastructure/terraform/aws-demo/README.md). The module defaults to zero resources and describes an explicitly opted-in single-instance demo accessed through SSM, with no inbound ports. CI performs init, format and validation only. No AWS credentials, real plan or apply are used. Costs require explicit operator review. See [release checklist and measured baseline](docs/release-checklist.md).
