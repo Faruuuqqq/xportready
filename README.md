@@ -4,7 +4,7 @@
 
 A local, single-user portfolio prototype combining contextual export checklists, source-grounded retrieval, and deterministic document comparison. It is not a legal advisory service, regulatory certification, or export clearance.
 
-## What works in v0.2 (database foundation)
+## What works in v0.2 (database and optional vector retrieval)
 
 - Four six-digit coffee HS-code candidates from roast and decaffeination attributes.
 - Seven-item contextual checklist with authority, owner, source and user-recorded progress.
@@ -12,7 +12,7 @@ A local, single-user portfolio prototype combining contextual export checklists,
 - PDF (text-based) and TXT document extraction and editable fields.
 - Cross-document comparison of invoice and packing list, including shipment weight.
 - Seven curated public-source summaries with authority, jurisdiction, topic, review date and URL.
-- Offline TF-IDF retrieval, source citations and an abstention path.
+- Offline TF-IDF retrieval, source citations and an abstention path. Optional multilingual sentence-transformer embeddings stored in pgvector with cosine search and reciprocal rank fusion.
 - Optional Gemini generation using retrieved evidence, with extractive fallback.
 - Responsive Indonesian-language dashboard, JSON report, OpenAPI and Docker setup.
 
@@ -45,6 +45,17 @@ docker compose -f compose.yaml -f compose.postgres.yaml up --build
 The overlay starts PostgreSQL 16 with pgvector, waits for database health and applies Alembic migrations. The default Compose setup remains SQLite. The default database password is local-development-only; use a URL-safe secret if overriding it. The database port is not published by the overlay.
 
 For an existing standalone PostgreSQL instance, install pgvector, set `DATABASE_URL=postgresql+psycopg://...`, run `alembic upgrade head`, then start FastAPI. To copy a previous SQLite file into the migrated database, run `python -m scripts.import_sqlite /path/to/exportready.db` from an environment with that same URL and dependencies. The importer is insert-only and does not delete or overwrite existing rows. Back up your data first. PostgreSQL currently stores project payloads in JSONB, not a fully normalized schema.
+
+### Optional multilingual hybrid retrieval
+
+The default stays lexical and does not download a model. For the hybrid profile, install `requirements-embeddings.txt` in a Python environment with access to your migrated PostgreSQL instance, set `DATABASE_URL`, then run:
+
+```bash
+python -m scripts.index_regulations
+XPORTREADY_RETRIEVAL=hybrid python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+The embedding model is a 384-dimensional multilingual MiniLM sentence transformer. First use downloads model weights; the optional profile requires network/cache access and more memory than the MVP. For a host-run API, expose PostgreSQL only on loopback through an explicit local override or use a separately managed database. The default Compose overlay does not publish the database port or install embedding dependencies. Reindex whenever curated sources change. Hybrid retrieval combines lexical and dense ranks with reciprocal rank fusion; the advisor reports `retrieval_mode`, including `lexical_fallback` if the vector index is unavailable or stale. The initial cosine cutoff (0.55) is a hypothesis, not a validated legal relevance threshold. CI tests the actual pgvector SQL with deterministic synthetic vectors, not the downloaded model.
 
 ### Optional Gemini
 
@@ -92,7 +103,7 @@ Local verification: nine API tests passed and JavaScript syntax check passed. Th
 |---|---|---|
 | v0.1 | Local assessment, documents, retrieval, tests | Implemented |
 | v0.2 | PostgreSQL, pgvector extension and migrations | Implemented; authentication and isolation pending |
-| v0.3 | Multilingual learned embeddings, hybrid search, version-aware retrieval | Planned |
+| v0.3 | Optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented opt-in; model evaluation and legal version tracking pending |
 | v0.4 | OCR, object storage, Redis/Celery jobs and extraction evidence | Planned |
 | v0.5 | Controlled LangGraph workflows and human approval | Planned |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
@@ -102,6 +113,6 @@ Local verification: nine API tests passed and JavaScript syntax check passed. Th
 - Indonesia to Japan, green or roasted coffee only; the six-digit HS candidate is not binding national tariff classification.
 - Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
 - No authentication, tenant isolation, OCR for scanned PDFs, file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
-- TF-IDF uses lexical features; no learned embedding or vector search pipeline is present yet; pgvector is installed only in the PostgreSQL profile. No agent runtime yet.
+- Default retrieval is lexical. Optional hybrid retrieval requires the embedding extras, model weights, and a migrated/indexed PostgreSQL database. Learned-model performance is not independently evaluated. No agent runtime yet.
 - Uploaded files are parsed, not retained as originals; local extracted fields persist. Parsing is size/page-limited but not sandboxed.
 - Concurrent updates may overwrite project data. No production security or availability claim.

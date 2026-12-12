@@ -3,7 +3,7 @@ import json, os, re, uuid, io
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from typing import Literal
-from app import storage
+from app import storage, vector_search
 import httpx
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
@@ -71,7 +71,7 @@ def requirements(p):
     return rows
 
 @app.get('/api/health')
-def health(): return {'status':'ok','llm_configured':bool(os.getenv('GEMINI_API_KEY')),'scope':'ID → JP coffee only','storage':storage.backend_name()}
+def health(): return {'status':'ok','llm_configured':bool(os.getenv('GEMINI_API_KEY')),'scope':'ID → JP coffee only','storage':storage.backend_name(),'retrieval':vector_search.requested_mode()}
 @app.get('/api/sources')
 def sources(): return SOURCES
 @app.get('/api/projects')
@@ -123,10 +123,11 @@ async def generate(question,p,hits):
 
 @app.post('/api/projects/{pid}/advisor')
 async def advisor(pid:str,body:Question):
-    p=load(pid);hits=retrieve(body.question,p)
-    if not hits:return {'mode':'abstain','answer':'Bukti yang relevan tidak ditemukan dalam corpus terbatas. Konfirmasi kepada otoritas terkait.','sources':[]}
+    p=load(pid)
+    hits, retrieval_mode = vector_search.select_evidence(body.question, SOURCES, lambda: retrieve(body.question,p))
+    if not hits:return {'mode':'abstain','retrieval_mode':retrieval_mode,'answer':'Bukti yang relevan tidak ditemukan dalam corpus terbatas. Konfirmasi kepada otoritas terkait.','sources':[]}
     answer=await generate(body.question,p,hits)
-    return {'mode':'llm' if answer else 'extractive','answer':answer or '\n\n'.join(f"[{s['id']}] {s['text']}" for s in hits),'sources':hits,'notice':'Ringkasan sumber terkurasi; bukan keputusan kepatuhan. Verifikasi sumber terbaru.'}
+    return {'mode':'llm' if answer else 'extractive','retrieval_mode':retrieval_mode,'answer':answer or '\n\n'.join(f"[{s['id']}] {s['text']}" for s in hits),'sources':hits,'notice':'Ringkasan sumber terkurasi; bukan keputusan kepatuhan. Verifikasi sumber terbaru.'}
 
 LABELS={'exporter':r'(?:exporter|eksportir|seller|penjual)','destination':r'(?:destination|tujuan|negara tujuan)','product':r'(?:product|produk|description)','net_weight_kg':r'(?:net weight|berat bersih|net weight kg)'}
 def extract(text):
