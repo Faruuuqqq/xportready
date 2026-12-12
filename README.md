@@ -1,15 +1,97 @@
 # XportReady (ExportReady)
 
-Export readiness intelligence for Indonesian coffee exporters targeting Japan.
+**Evidence-first export readiness intelligence for Indonesian coffee exporters targeting Japan.**
 
-A portfolio prototype for preparing export projects, finding evidence in official regulatory sources, and checking document consistency. It does not provide legal advice, official compliance certification, or export clearance.
+A local, single-user portfolio prototype combining contextual export checklists, source-grounded retrieval, and deterministic document comparison. It is not a legal advisory service, regulatory certification, or export clearance.
+
+## What works in v0.1
+
+- Four six-digit coffee HS-code candidates from roast and decaffeination attributes.
+- Seven-item contextual checklist with authority, owner, source and user-recorded progress.
+- SQLite project persistence; multiple projects within one local workspace.
+- PDF (text-based) and TXT document extraction and editable fields.
+- Cross-document comparison of invoice and packing list, including shipment weight.
+- Seven curated public-source summaries with authority, jurisdiction, topic, review date and URL.
+- Offline TF-IDF retrieval, source citations and an abstention path.
+- Optional Gemini generation using retrieved evidence, with extractive fallback.
+- Responsive Indonesian-language dashboard, JSON report, OpenAPI and Docker setup.
+
+## Quick start
+
+Python 3.11+:
+
+```bash
+git clone https://github.com/Faruuuqqq/xportready.git
+cd xportready
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Windows PowerShell: activate with `.venv\Scripts\Activate.ps1` instead.
+
+- App: http://127.0.0.1:8000
+- Swagger: http://127.0.0.1:8000/docs
+
+Alternative: `docker compose up --build`. Compose binds to localhost and persists the SQLite state in a volume.
+
+### Optional Gemini
+
+Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the environment, then restart the API. For Docker Compose, copy .env.example to .env and set the values. The backend never exposes the key to the browser. The model default in the example is gemini-2.5-flash; choose a model supported by your account.
+
+Without a key, the advisor presents retrieved evidence rather than pretending to be a generative chatbot. Provider errors fall back to evidence-only mode. Live Gemini generation has not been tested with credentials. External calls may incur costs and send questions and public source excerpts to the provider; use synthetic data only. The citation check is syntactic, not a guarantee that claims are supported.
+
+## Demo
+
+1. Create Priangan Coffee — Japan: green coffee, not decaffeinated, dried, business use, 500 kg.
+2. Confirm the six-digit HS candidate and review the source-linked checklist.
+3. Upload samples/invoice.txt and samples/packing-list.txt.
+4. Inspect the 500 kg versus 480 kg discrepancy. Correct extracted data only against the actual document.
+5. Ask about phytosanitary certificates, PEB or food import notifications and inspect original sources.
+6. Download the JSON readiness report. Progress is user-recorded documentation progress, not a clearance probability.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI[Browser dashboard] --> API[FastAPI]
+  API --> DB[(SQLite)]
+  API --> Rules[Conditional checklist and HS rules]
+  API --> Doc[PDF/TXT extraction]
+  Doc --> Check[Deterministic comparison]
+  API --> Ret[TF-IDF retrieval]
+  Ret --> Corpus[Curated public source summaries]
+  Ret --> Gemini[Optional Gemini generation]
+  Ret --> Evidence[Evidence-only fallback]
+```
+
+## Tests and retrieval baseline
+
+```bash
+python -m pytest -q
+node --check static/app.js
+python -m evaluation.benchmark
+```
+
+Local verification: nine API tests passed and JavaScript syntax check passed. The offline retrieval smoke benchmark uses 13 hand-authored cases (10 answerable and 3 out-of-scope). In a local run against the seven-source corpus, mean Recall@3, MRR and abstention accuracy each reached 1.0. These are small in-corpus development checks, not independent evaluation, legal accuracy, LLM faithfulness or evidence of production performance. Expand the evaluation dataset before comparing learned embeddings or rerankers.
 
 ## Roadmap
 
-- V0.1: Local FastAPI dashboard, HS classification, conditional checklist, source retrieval, invoice/packing-list comparison and optional Gemini generation.
-- V0.2: PostgreSQL, pgvector and workspace authorization.
-- V0.3: Multilingual embeddings, hybrid retrieval, regulatory versioning and evaluation.
-- V0.4: OCR, background jobs and document intelligence.
-- V0.5: Controlled agent workflows, observability and deployment.
+| Milestone | Scope | Status |
+|---|---|---|
+| v0.1 | Local assessment, documents, retrieval, tests | Implemented |
+| v0.2 | PostgreSQL, pgvector, migrations, authentication and workspace isolation | Planned |
+| v0.3 | Multilingual learned embeddings, hybrid search, version-aware retrieval | Planned |
+| v0.4 | OCR, object storage, Redis/Celery jobs and extraction evidence | Planned |
+| v0.5 | Controlled LangGraph workflows and human approval | Planned |
+| v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
 
-Use synthetic data only. Initial source corpus is manually curated and incomplete; all shipment-specific requirements must be confirmed with official authorities.
+## Limitations
+
+- Indonesia to Japan, green or roasted coffee only; the six-digit HS candidate is not binding national tariff classification.
+- Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
+- No authentication, tenant isolation, OCR for scanned PDFs, file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
+- TF-IDF uses lexical features; no learned embedding, vector database or agent runtime is present yet.
+- Uploaded files are parsed, not retained as originals; local extracted fields persist. Parsing is size/page-limited but not sandboxed.
+- Concurrent updates may overwrite project data. No production security or availability claim.

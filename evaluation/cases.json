@@ -1,0 +1,75 @@
+[
+  {
+    "question": "Apa HS code kopi mentah tanpa dekafeinasi?",
+    "expected": [
+      "JP-HS-01"
+    ]
+  },
+  {
+    "question": "What is the tariff classification of roasted decaffeinated coffee?",
+    "expected": [
+      "JP-HS-01"
+    ]
+  },
+  {
+    "question": "Bagaimana prosedur Pemberitahuan Ekspor Barang (PEB)?",
+    "expected": [
+      "ID-PEB-01"
+    ]
+  },
+  {
+    "question": "Apakah invoice dan packing list harus diunggah sebagai dokumen pelengkap PEB?",
+    "expected": [
+      "ID-DOC-01"
+    ]
+  },
+  {
+    "question": "Who files the food import notification for business use in Japan?",
+    "expected": [
+      "JP-FOOD-01"
+    ]
+  },
+  {
+    "question": "Apakah makanan untuk penggunaan pribadi wajib notifikasi impor?",
+    "expected": [
+      "JP-FOOD-01"
+    ]
+  },
+  {
+    "question": "Apakah Jepang dapat meminta pemeriksaan laboratorium untuk pangan impor?",
+    "expected": [
+      "JP-FOOD-02"
+    ]
+  },
+  {
+    "question": "Apakah biji kopi mentah kering dapat dikecualikan dari sertifikat fitosanitari?",
+    "expected": [
+      "JP-PLANT-01"
+    ]
+  },
+  {
+    "question": "Does the plant certificate exemption allow prohibited imports?",
+    "expected": [
+      "JP-PLANT-02"
+    ]
+  },
+  {
+    "question": "Apakah pengecualian sertifikat fitosanitari berarti bebas pemeriksaan impor?",
+    "expected": [
+      "JP-PLANT-01",
+      "JP-PLANT-02"
+    ]
+  },
+  {
+    "question": "xyzzy plugh quux",
+    "expected": []
+  },
+  {
+    "question": "How do I replace a bicycle tire?",
+    "expected": []
+  },
+  {
+    "question": "Berapa harga saham perusahaan teknologi?",
+    "expected": []
+  }
+]
