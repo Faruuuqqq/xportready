@@ -1,0 +1,80 @@
+name: Supply chain verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/supply-chain.yml'
+      - 'requirements*.txt'
+      - 'frontend/package*.json'
+      - '**/Dockerfile'
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m venv /tmp/xportready-lock
+          /tmp/xportready-lock/bin/pip install -r requirements.txt
+          /tmp/xportready-lock/bin/pip freeze > requirements.lock.txt
+          /tmp/xportready-lock/bin/pip check
+      - run: npm install --prefix frontend --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Emit resolved public package metadata for review
+        run: |
+          echo LOCK_PY_BEGIN
+          cat requirements.lock.txt
+          echo LOCK_PY_END
+          echo LOCK_NPM_BEGIN
+          python -c 'import json; print(json.dumps(json.load(open("frontend/package-lock.json")),separators=(",",":")))'
+          echo LOCK_NPM_END
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolved-dependency-locks
+          path: |
+            requirements.lock.txt
+            frontend/package-lock.json
+  image-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [api, frontend]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build target image
+        run: |
+          if [ "${{ matrix.component }}" = api ]; then
+            docker build -t xportready-scan:local .
+          else
+            docker build -t xportready-scan:local frontend
+          fi
+      - name: Scan exported image archive
+        run: |
+          docker save xportready-scan:local -o /tmp/xportready-image.tar
+          mkdir -p scan-results
+          docker run --rm -v /tmp/xportready-image.tar:/image.tar:ro anchore/grype:v0.122.0 docker-archive:/image.tar -o json > scan-results/image.json
+          python - <<'PY'
+          import json,collections
+          r=json.load(open("scan-results/image.json"))
+          counts=collections.Counter(m["vulnerability"]["severity"] for m in r["matches"])
+          print("Image advisory counts:",dict(counts))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-scan-${{ matrix.component }}
+          path: scan-results/
+          if-no-files-found: warn
