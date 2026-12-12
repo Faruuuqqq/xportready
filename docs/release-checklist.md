@@ -18,7 +18,9 @@ The same release workflow verified a local Compose API, Prometheus scrape, Grafa
 - [x] Verify latest kind rollout and Terraform validation ([run 48952936563](https://github.com/Faruuuqqq/xportready/actions/runs/48952936563))
 - [x] Commit and verify base Python constraints and npm lockfile ([CI 48954809991](https://github.com/Faruuuqqq/xportready/actions/runs/48954809991))
 - [x] Execute container vulnerability scans; retain full reports
-- [ ] Complete latest distroless runtime scan/rollout and assess remaining advisories; optional extras and digest locks remain
+- [x] Latest distroless runtime scan: both Critical gates pass ([48955515848](https://github.com/Faruuuqqq/xportready/actions/runs/48955515848))
+- [x] Latest local Compose and Kind rollout ([48955515855](https://github.com/Faruuuqqq/xportready/actions/runs/48955515855))
+- [ ] Review remaining High matches; optional extras and digest locks remain
 - [x] Real Celery interruption/manual retry drill ([CI 48955291439](https://github.com/Faruuuqqq/xportready/actions/runs/48955291439))
 - [x] 120-second synthetic short soak and 50 VU workload meet target in recorded runs
 - [ ] Consistent 100 VU latency and endpoint-specific SLOs, dedicated-runner and long endurance tests

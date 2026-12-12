@@ -15,4 +15,4 @@
 
 ## Known release blockers and limitations
 
-Independent legal/factuality review and live AI credentials are unavailable. The 20-case developer challenge set exposes weak abstention generalization. The 100 VU latency threshold is not consistently met. Final container advisory review and latest rollout checks remain required. This is a portfolio prototype using synthetic data, not a production or compliance service.
+Independent legal/factuality review and live AI credentials are unavailable. The 20-case developer challenge set exposes weak abstention generalization. The 100 VU latency threshold is not consistently met. The new distroless frontend and API passed the scanner's zero-Critical gate and local Kind rollout. Remaining High advisory matches, optional dependency/digest locks and public deployment security review remain required. This is a portfolio prototype using synthetic data, not a production or compliance service.
