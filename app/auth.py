@@ -1,7 +1,7 @@
 """Opt-in account isolation with opaque sessions, PostgreSQL only.
 
 Local prototype: not a full identity platform; no email verification, MFA,
-password reset, distributed rate limiting or organization membership yet.
+password reset or email verification yet.
 """
 import hashlib
 import os
@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 
-from app import storage
+from app import storage,rate_limit
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 COOKIE = "xportready_session"
@@ -175,6 +175,8 @@ async def project_access(request, call_next):
             owner=user["id"]
         except HTTPException as exc:
             return JSONResponse({"detail":exc.detail},status_code=exc.status_code,headers={"Cache-Control":"no-store"})
+    blocked=await rate_limit.enforce(request,owner)
+    if blocked:return blocked
     token=storage.current_owner.set(owner)
     try:
         response=await call_next(request)
