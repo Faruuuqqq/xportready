@@ -1,7 +1,7 @@
 """Opt-in account isolation with opaque sessions, PostgreSQL only.
 
 Local prototype: not a full identity platform; no email verification, MFA,
-password reset or email verification yet.
+or password reset yet.
 """
 import hashlib
 import os
@@ -171,6 +171,8 @@ async def project_access(request, call_next):
                 validate_origin(request)
             user=await run_in_threadpool(lookup,request.cookies.get(COOKIE))
             if not user:
+                blocked=await rate_limit.enforce(request,category_override="unauthenticated")
+                if blocked:return blocked
                 raise HTTPException(401,"Authentication required")
             owner=user["id"]
         except HTTPException as exc:

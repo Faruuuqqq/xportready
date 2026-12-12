@@ -219,3 +219,7 @@ See [infrastructure/kubernetes](infrastructure/kubernetes/README.md) for a dispo
 ### AWS demo infrastructure (Terraform)
 
 See [Terraform AWS demo](infrastructure/terraform/aws-demo/README.md). The module defaults to zero resources and describes an explicitly opted-in single-instance demo accessed through SSM, with no inbound ports. CI performs init, format and validation only. No AWS credentials, real plan or apply are used. Costs require explicit operator review. See [release checklist and measured baseline](docs/release-checklist.md).
+
+### Request body protection
+
+API mutation bodies are bounded before framework parsing: 64 KiB normally, 6 MiB including multipart overhead for invoice/packing uploads (existing 5 MiB file limit remains). The guard checks both declared length and accumulated ASGI chunks and times out after 30 seconds. Authenticated project access and rate limiting run before parsing. Failed authentication attempts on protected paths have an additional per-direct-peer quota when Redis limits are enabled. The latter is checked after session lookup, not a database DoS prevention mechanism. Public ingress must still enforce connection concurrency, timeout, and request size limits; bounded buffering does not cap aggregate process memory.

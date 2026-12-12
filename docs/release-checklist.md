@@ -15,7 +15,7 @@ The same release workflow verified a local Compose API, Prometheus scrape, Grafa
 - [x] Real Redis atomic quota integration
 - [x] Offline PostgreSQL k6 baseline
 - [x] Local metrics and trace ingestion smoke test
-- [ ] Verify latest kind rollout and Terraform validation
+- [x] Verify latest kind rollout and Terraform validation ([run 48952936563](https://github.com/Faruuuqqq/xportready/actions/runs/48952936563))
 - [ ] Commit reproducible dependency locks, assess all advisories, scan images
 - [ ] Independent legal and claim-level factuality evaluation
 - [ ] Live Gemini and optional external OTLP validation with explicit credentials

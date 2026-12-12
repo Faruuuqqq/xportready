@@ -35,10 +35,12 @@ def policy(path,method,owner,peer):
             return ("upload",owner or peer,10,60)
     return ("api",owner or peer,120,60)
 
-async def enforce(request,owner=None):
+async def enforce(request,owner=None,category_override=None):
     if os.getenv("XPORTREADY_RATE_LIMIT","false")!="true":return None
     peer=request.client.host if request.client else "unknown"
     category,subject,limit,seconds=policy(request.url.path,request.method,owner,peer)
+    if category_override=="unauthenticated":
+        category,subject,limit,seconds="unauthenticated",peer,60,60
     try:
         allowed,retry=await run_in_threadpool(consume,category,subject,limit,seconds)
     except (RedisError,RuntimeError,ValueError):
