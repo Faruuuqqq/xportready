@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
 from app.document_parser import LABELS, extract, parse_document
-from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch
+from app import document_jobs, regulatory_search, assessments, research_agent, regulation_watch, organizations
 from datetime import date
 from starlette.concurrency import run_in_threadpool
 import httpx
@@ -20,12 +20,13 @@ from sklearn.metrics.pairwise import cosine_similarity
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
-app=FastAPI(title='ExportReady',version='0.7.0',description='Local export readiness prototype; not official clearance or legal advice.')
+app=FastAPI(title='ExportReady',version='0.8.0',description='Local export readiness prototype; not official clearance or legal advice.')
 app.include_router(auth.router)
 app.include_router(document_jobs.router)
 app.include_router(assessments.router)
 app.include_router(research_agent.router)
 app.include_router(regulation_watch.router)
+app.include_router(organizations.router)
 app.middleware('http')(auth.project_access)
 
 def load(pid):
@@ -40,8 +41,8 @@ def save(p):
     return p
 
 
-def mutate(pid,change):
-    p=storage.mutate_project(pid,change)
+def mutate(pid,change,action='project.updated'):
+    p=storage.mutate_project(pid,change,action)
     if p is None:
         raise HTTPException(404,'Project tidak ditemukan')
     return p
@@ -98,10 +99,15 @@ def sources(): return SOURCES
 def projects():
     return storage.list_projects()
 @app.post('/api/projects',status_code=201)
-def create_project(body:ProjectInput):
+def create_project(body:ProjectInput,organization_id:str|None=None):
     p=body.model_dump();p.update(id=uuid.uuid4().hex,origin='ID',destination='JP',documents={})
     p['hs_code']=('0901.1' if p['roast']=='green' else '0901.2')+('2' if p['decaf'] else '1')
     p['requirements']=requirements(p)
+    if organization_id is not None:
+        if not auth.enabled():raise HTTPException(403,'Organization requires authentication')
+        p['organization_id']=organization_id
+        storage.save_project(p,organization_id)
+        return p
     return save(p)
 @app.get('/api/projects/{pid}')
 def get_project(pid:str): return load(pid)
@@ -113,7 +119,7 @@ def status(pid:str,rid:str,body:StatusInput):
                 r['status']=body.status
                 return
         raise HTTPException(404,'Requirement tidak ditemukan')
-    return mutate(pid,change)
+    return mutate(pid,change,'requirement.updated')
 
 CORPUS=[s['title']+' '+s['topic']+' '+s['text'] for s in SOURCES]
 VECTORIZER=TfidfVectorizer(ngram_range=(1,2),sublinear_tf=True)
@@ -178,7 +184,8 @@ def compare(p):
 
 @app.post('/api/projects/{pid}/documents/{kind}')
 async def upload(pid:str,kind:Literal['invoice','packing'],file:UploadFile=File(...)):
-    p=load(pid);data=await file.read(5*1024*1024+1)
+    if storage.get_project(pid,write=True) is None:raise HTTPException(404,'Project not writable')
+    data=await file.read(5*1024*1024+1)
     if len(data)>5*1024*1024:raise HTTPException(413,'Maksimum 5 MB')
     suffix=Path(file.filename or '').suffix.lower()
     try:
@@ -187,7 +194,7 @@ async def upload(pid:str,kind:Literal['invoice','packing'],file:UploadFile=File(
         raise HTTPException(400,str(exc))
     except Exception:
         raise HTTPException(400,'File tidak dapat dibaca')
-    p=mutate(pid,lambda current:current['documents'].__setitem__(kind,document))
+    p=mutate(pid,lambda current:current['documents'].__setitem__(kind,document),'document.uploaded')
     return {'project':p,'findings':compare(p)}
 @app.put('/api/projects/{pid}/documents/{kind}/fields')
 def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):
@@ -206,7 +213,7 @@ def edit_fields(pid:str,kind:Literal['invoice','packing'],body:FieldsInput):
             if document['fields'].get(key)!=value:
                 evidence[key]={'page':None,'method':'manual','value':value}
         document['fields']=fields
-    p=mutate(pid,change)
+    p=mutate(pid,change,'document.corrected')
     return {'project':p,'findings':compare(p)}
 @app.get('/api/projects/{pid}/report')
 def report(pid:str):

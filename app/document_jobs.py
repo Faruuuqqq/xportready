@@ -30,7 +30,7 @@ def scoped(conn,pid,jid,lock=False):
     row=conn.execute(text(f"""
         SELECT {PUBLIC},j.object_key,j.base_document
         FROM document_jobs j JOIN projects p ON p.id=j.project_id
-        WHERE j.id=:jid AND p.id=:pid AND p.owner_id IS NOT DISTINCT FROM CAST(:owner AS text)
+        WHERE j.id=:jid AND p.id=:pid AND {storage.project_scope("p",write=lock)}
         {"FOR UPDATE OF j,p" if lock else ""}
     """),params(pid,jid)).mappings().one_or_none()
     if row is None:
@@ -53,7 +53,7 @@ def submit(jid,attempt):
             """),{"id":jid,"attempt":attempt})
 
 def create_job(pid,kind,filename,data):
-    p=storage.get_project(pid)
+    p=storage.get_project(pid,write=True)
     if p is None:
         raise HTTPException(404,"Project tidak ditemukan")
     jid=uuid.uuid4().hex
@@ -61,10 +61,7 @@ def create_job(pid,kind,filename,data):
     object_store.put(key,data)
     try:
         with storage.engine().begin() as conn:
-            project=conn.execute(text("""
-                SELECT payload FROM projects WHERE id=:pid
-                AND owner_id IS NOT DISTINCT FROM CAST(:owner AS text) FOR UPDATE
-            """),params(pid)).scalar_one_or_none()
+            project=conn.execute(text("SELECT payload FROM projects WHERE id=:pid AND "+storage.project_scope(write=True)+" FOR UPDATE"),params(pid)).scalar_one_or_none()
             if project is None:
                 raise HTTPException(404,"Project tidak ditemukan")
             conn.execute(text("""
@@ -73,6 +70,7 @@ def create_job(pid,kind,filename,data):
             """),{"id":jid,"pid":pid,"kind":kind,"name":filename,"key":key,
                  "sha":hashlib.sha256(data).hexdigest(),
                  "base":json.dumps(project.get("documents",{}).get(kind))})
+            storage.audit_project(conn,pid,"document_job.queued",{"job_id":jid,"kind":kind})
     except Exception:
         try:
             object_store.delete(key)
@@ -92,7 +90,7 @@ def list_jobs(pid:str):
     with storage.engine().connect() as conn:
         rows=conn.execute(text(f"""
             SELECT {PUBLIC} FROM document_jobs j JOIN projects p ON p.id=j.project_id
-            WHERE p.id=:pid AND p.owner_id IS NOT DISTINCT FROM CAST(:owner AS text)
+            WHERE p.id=:pid AND {storage.project_scope("p")}
             ORDER BY j.created_at DESC LIMIT 50
         """),params(pid)).mappings().all()
     return {"enabled":True,"jobs":[dict(r) for r in rows]}
@@ -100,7 +98,7 @@ def list_jobs(pid:str):
 @router.post("/{pid}/document-jobs/{kind}",status_code=202)
 async def enqueue(pid:str,kind:Literal["invoice","packing"],file:UploadFile=File(...)):
     require_enabled()
-    if await run_in_threadpool(storage.get_project,pid) is None:
+    if await run_in_threadpool(storage.get_project,pid,True) is None:
         raise HTTPException(404,"Project tidak ditemukan")
     data=await file.read(object_store.MAX_BYTES+1)
     if not 0<len(data)<=object_store.MAX_BYTES:
@@ -130,6 +128,7 @@ def retry_job(pid:str,jid:str):
         """),{"id":jid}).scalar_one_or_none()
         if attempt is None:
             raise HTTPException(409,"Job tidak dapat diulang saat ini")
+        storage.audit_project(conn,pid,"document_job.retried",{"job_id":jid,"attempt":attempt})
     submit(jid,attempt)
     return get_job(pid,jid)
 
@@ -150,6 +149,7 @@ def apply_job(pid:str,jid:str):
         conn.execute(text("UPDATE projects SET payload=CAST(:payload AS jsonb) WHERE id=:id"),
                      {"id":pid,"payload":json.dumps(project,ensure_ascii=False,allow_nan=False)})
         conn.execute(text("UPDATE document_jobs SET state='applied',updated_at=now() WHERE id=:id"),{"id":jid})
+        storage.audit_project(conn,pid,"document_job.applied",{"job_id":jid})
     return get_job(pid,jid)
 
 @router.get("/{pid}/document-jobs/{jid}/original")

@@ -148,10 +148,7 @@ def review_observation(pid:str,oid:int,body:WatchReview):
     if not note:raise HTTPException(422,"Catatan review wajib diisi")
     from app.main import SOURCES
     with storage.engine().begin() as conn:
-        p=conn.execute(text("""
-            SELECT payload FROM projects WHERE id=:pid
-            AND owner_id IS NOT DISTINCT FROM CAST(:owner AS text) FOR UPDATE
-        """),{"pid":pid,"owner":storage.current_owner.get()}).scalar_one_or_none()
+        p=conn.execute(text("SELECT payload FROM projects WHERE id=:pid AND "+storage.project_scope(write=True)+" FOR UPDATE"),{"pid":pid,"owner":storage.current_owner.get()}).scalar_one_or_none()
         if p is None:raise HTTPException(404,"Project tidak ditemukan")
         obs=conn.execute(text("""
             SELECT source_url,previous_id FROM regulation_observations WHERE id=:oid
@@ -167,4 +164,5 @@ def review_observation(pid:str,oid:int,body:WatchReview):
           VALUES(:pid,:oid,:owner,:note) ON CONFLICT DO NOTHING RETURNING note,reviewed_at
         """),{"pid":pid,"oid":oid,"owner":storage.current_owner.get(),"note":note}).mappings().one_or_none()
         if not result:raise HTTPException(409,"Perubahan sudah direview")
+        storage.audit_project(conn,pid,"regulation.reviewed",{"observation_id":oid})
         return dict(result)

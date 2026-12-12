@@ -157,10 +157,13 @@ def logout(request:Request,response:Response):
 
 async def project_access(request, call_next):
     path=request.url.path
-    protected=path=="/api/projects" or path.startswith("/api/projects/")
+    organization=path=="/api/organizations" or path.startswith("/api/organizations/")
+    protected=organization or path=="/api/projects" or path.startswith("/api/projects/")
     if not protected:
         return await call_next(request)
     owner=None
+    if organization and not enabled():
+        return JSONResponse({"detail":"Organization requires authentication"},status_code=404)
     if enabled():
         try:
             require_config()

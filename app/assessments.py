@@ -18,9 +18,7 @@ def require_pg():
         raise HTTPException(503,"Assessment history requires PostgreSQL")
 
 def project_row(conn,pid,lock=False):
-    row=conn.execute(text("""
-        SELECT payload FROM projects WHERE id=:pid AND owner_id IS NOT DISTINCT FROM CAST(:owner AS text)
-        """+("FOR UPDATE" if lock else "")),{"pid":pid,"owner":storage.current_owner.get()}).scalar_one_or_none()
+    row=conn.execute(text("SELECT payload FROM projects WHERE id=:pid AND "+storage.project_scope(write=lock)+(" FOR UPDATE" if lock else "")),{"pid":pid,"owner":storage.current_owner.get()}).scalar_one_or_none()
     if row is None:raise HTTPException(404,"Project tidak ditemukan")
     return row
 
@@ -53,7 +51,7 @@ def create_assessment(pid:str):
     require_pg()
     from app.main import SOURCES,compare
     from app.assessment_graph import run
-    p=storage.get_project(pid)
+    p=storage.get_project(pid,write=True)
     if p is None:raise HTTPException(404,"Project tidak ditemukan")
     result=run(p,SOURCES,compare(p))
     digest=project_hash(p)
@@ -66,6 +64,7 @@ def create_assessment(pid:str):
             INSERT INTO assessment_runs(id,project_id,project_hash,corpus_hash,state,result)
             VALUES (:id,:pid,:digest,:corpus,'awaiting_review',CAST(:result AS jsonb))
         """),{"id":rid,"pid":pid,"digest":digest,"corpus":vector_search.corpus_hash(SOURCES),"result":json.dumps(result,ensure_ascii=False)})
+        storage.audit_project(conn,pid,"assessment.created",{"assessment_id":rid})
         return annotate(assessment_row(conn,pid,rid),current,SOURCES)
 
 class Review(BaseModel):
@@ -88,4 +87,5 @@ def review_assessment(pid:str,rid:str,body:Review):
             UPDATE assessment_runs SET state=:state,review_note=:note,reviewed_by=:owner,reviewed_at=now()
             WHERE id=:rid AND project_id=:pid AND state='awaiting_review'
         """),{"state":body.decision,"note":note,"owner":storage.current_owner.get(),"rid":rid,"pid":pid})
+        storage.audit_project(conn,pid,"assessment.reviewed",{"assessment_id":rid,"decision":body.decision})
         return annotate(assessment_row(conn,pid,rid),p,SOURCES)
