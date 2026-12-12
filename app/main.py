@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from app import storage, vector_search, auth, document_text
 from app.document_parser import LABELS, extract, parse_document
-from app import document_jobs, regulatory_search
+from app import document_jobs, regulatory_search, assessments
 from datetime import date
 from starlette.concurrency import run_in_threadpool
 import httpx
@@ -23,6 +23,7 @@ BY_ID={s['id']:s for s in SOURCES}
 app=FastAPI(title='ExportReady',version='0.5.0',description='Local export readiness prototype; not official clearance or legal advice.')
 app.include_router(auth.router)
 app.include_router(document_jobs.router)
+app.include_router(assessments.router)
 app.middleware('http')(auth.project_access)
 
 def load(pid):

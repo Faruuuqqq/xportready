@@ -99,6 +99,10 @@ The advisor accepts optional `jurisdiction`, `topic`, and ISO `as_of` filters. S
 
 Add `-f compose.rerank.yaml` after the hybrid profile to enable a multilingual mMARCO MiniLM cross-encoder. It downloads additional model weights on first use; fallback is explicitly reported in response provenance. Cross-encoder scores are ranking scores, not probabilities of compliance. Tests cover filter logic, synthetic reranking and fallback; actual learned-model quality remains unverified.
 
+### Reviewable compliance assessment (LangGraph)
+
+The PostgreSQL profile supports a bounded LangGraph workflow: collect curated evidence linked to requirements, compute deterministic gaps, and assemble a structured draft. The report is persisted with project/corpus hashes, a trace, and a separate human review decision. Approving a stale draft is blocked. Reviewing a report acknowledges it; it does not mark the underlying requirements complete or grant clearance. The workflow does not run arbitrary tools, change documents, call external services or use an LLM to decide compliance. Gemini remains optional in the separate advisor. This is a controlled agent-workflow foundation rather than an autonomous LLM agent. The API exposes list/create/review under `/api/projects/{pid}/assessments`.
+
 ### Optional Gemini
 
 Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the environment, then restart the API. For Docker Compose, copy .env.example to .env and set the values. The backend never exposes the key to the browser. The model default in the example is gemini-2.5-flash; choose a model supported by your account.
@@ -149,7 +153,7 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 | v0.2 | PostgreSQL, pgvector, migrations, optional account isolation | Implemented; organization RBAC pending |
 | v0.3 | Next.js workspace, optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented; optional reranking and date filtering; verified legal versions and learned model evaluation pending |
 | v0.4 | OCR, extraction evidence, Redis/Celery jobs, private S3-compatible storage | Implemented; real worker integration CI passed |
-| v0.5 | Controlled LangGraph workflows and human approval | Planned |
+| v0.5 | Controlled LangGraph assessment, structured gap report and human review | Implemented foundation; LLM agent tool planning pending |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
 
 ## Frontend checks
@@ -161,6 +165,6 @@ From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx 
 - Indonesia to Japan, green or roasted coffee only; the six-digit HS candidate is not binding national tariff classification.
 - Sources are a small manually curated set, not a complete or continuously updated legal database. Verify the current rules with the relevant authorities. Critical requirements need human review.
 - Account isolation is opt-in and per-user, not organization RBAC. Optional OCR handles blank-text scanned PDF pages; no file authenticity verification or live regulation monitoring. Do not expose the demo publicly or upload sensitive documents.
-- Default retrieval is lexical. Optional hybrid retrieval requires the embedding extras, model weights, and a migrated/indexed PostgreSQL database. Learned-model performance is not independently evaluated. No agent runtime yet.
+- Default retrieval is lexical. Optional hybrid retrieval requires the embedding extras, model weights, and a migrated/indexed PostgreSQL database. Learned-model performance is not independently evaluated. LangGraph runs a bounded deterministic assessment; autonomous LLM tool planning is not implemented.
 - Synchronous uploads are parsed without retaining originals. The asynchronous profile retains private originals; no automatic retention policy. Parsing is size/page-limited but not fully sandboxed.
 - Project mutations are serialized; stale asynchronous document results require a new upload. No production security or availability claim.
