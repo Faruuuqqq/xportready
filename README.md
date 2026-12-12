@@ -93,6 +93,12 @@ Add `-f compose.ocr.yaml` to your chosen Compose profiles (before or after the f
 
 Add `-f compose.jobs.yaml` after the PostgreSQL overlay. The profile starts a private S3-compatible bucket (SeaweedFS), Redis and an OCR-enabled Celery worker. All ports for Redis and SeaweedFS remain internal. Credentials are demo defaults only. Upload originals through the project-scoped job API, poll status, review extraction results and explicitly apply them to the project. A stale result is rejected if the target document was changed meanwhile. Failed jobs can be retried up to five attempts; queued/running jobs may be retried after five minutes. The worker retries transient storage reads twice. Job state is in PostgreSQL, not a Redis result backend. Original files are retained privately with SHA-256 verification; there is no automatic retention/deletion policy yet, so use synthetic files only. Redis persistence, outbox-based delivery, malware scanning and production bucket policies are pending. The default local S3 server is SeaweedFS because the pinned MinIO image could no longer be pulled in CI. The Boto3 adapter is provider-neutral and can still connect to a separately configured MinIO or other S3-compatible service. If you previously ran the MinIO profile, its volume is not reused; migrate originals to the new bucket before switching. The Next.js Documents page detects the async profile, enqueues uploads, polls job state, displays extraction candidates, offers retry and protected original downloads, and requires an explicit apply action. The previous synchronous upload endpoint remains available. CI includes a dedicated end-to-end worker test with a real Redis broker, Celery process, PostgreSQL job state, and a private SeaweedFS S3 bucket.
 
+### Context-aware regulatory retrieval
+
+The advisor accepts optional `jurisdiction`, `topic`, and ISO `as_of` filters. Scope and dates are checked before ranking; dense search retains the full-corpus hash while limiting candidate IDs. Explicit historical/date-specific queries exclude sources with unknown legal effective dates. All seven current summaries have unknown effectivity: their review date is not a legal effective date. Such queries intentionally abstain until dated source versions are reviewed. This is a temporal filtering foundation, not verified historical legal coverage.
+
+Add `-f compose.rerank.yaml` after the hybrid profile to enable a multilingual mMARCO MiniLM cross-encoder. It downloads additional model weights on first use; fallback is explicitly reported in response provenance. Cross-encoder scores are ranking scores, not probabilities of compliance. Tests cover filter logic, synthetic reranking and fallback; actual learned-model quality remains unverified.
+
 ### Optional Gemini
 
 Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the environment, then restart the API. For Docker Compose, copy .env.example to .env and set the values. The backend never exposes the key to the browser. The model default in the example is gemini-2.5-flash; choose a model supported by your account.
@@ -141,8 +147,8 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 |---|---|---|
 | v0.1 | Local assessment, documents, retrieval, tests | Implemented |
 | v0.2 | PostgreSQL, pgvector, migrations, optional account isolation | Implemented; organization RBAC pending |
-| v0.3 | Next.js workspace, optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented; learned model evaluation and legal version tracking pending |
-| v0.4 | OCR, extraction evidence, Redis/Celery jobs, private S3-compatible storage | Implemented; integration testing pending |
+| v0.3 | Next.js workspace, optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented; optional reranking and date filtering; verified legal versions and learned model evaluation pending |
+| v0.4 | OCR, extraction evidence, Redis/Celery jobs, private S3-compatible storage | Implemented; real worker integration CI passed |
 | v0.5 | Controlled LangGraph workflows and human approval | Planned |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
 

@@ -1,0 +1,5 @@
+# Optional reranking; requires compose.hybrid.yaml for model dependencies.
+services:
+  web:
+    environment:
+      XPORTREADY_RERANK: "true"

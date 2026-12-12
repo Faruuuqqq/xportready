@@ -7,7 +7,16 @@
     "jurisdiction": "JP",
     "topic": "classification",
     "checked_on": "2026-12-12",
-    "text": "Kopi belum disangrai tanpa dekafeinasi (unroasted, not decaffeinated) masuk kelompok HS enam digit 0901.11; kopi belum disangrai didekafeinasi 0901.12. Kopi sangrai tanpa dekafeinasi 0901.21; kopi sangrai didekafeinasi 0901.22. Kode nasional dan tarif perlu dikonfirmasi dari tabel yang berlaku."
+    "text": "Kopi belum disangrai tanpa dekafeinasi (unroasted, not decaffeinated) masuk kelompok HS enam digit 0901.11; kopi belum disangrai didekafeinasi 0901.12. Kopi sangrai tanpa dekafeinasi 0901.21; kopi sangrai didekafeinasi 0901.22. Kode nasional dan tarif perlu dikonfirmasi dari tabel yang berlaku.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   },
   {
     "id": "ID-PEB-01",
@@ -17,7 +26,16 @@
     "jurisdiction": "ID",
     "topic": "customs",
     "checked_on": "2026-12-12",
-    "text": "Prosedur kepabeanan ekspor mencakup persiapan barang dan penyampaian Pemberitahuan Ekspor Barang (PEB). Pastikan prosedur yang sesuai dengan jenis pengiriman dan pengecualian yang berlaku sebelum mengajukan dokumen."
+    "text": "Prosedur kepabeanan ekspor mencakup persiapan barang dan penyampaian Pemberitahuan Ekspor Barang (PEB). Pastikan prosedur yang sesuai dengan jenis pengiriman dan pengecualian yang berlaku sebelum mengajukan dokumen.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   },
   {
     "id": "ID-DOC-01",
@@ -27,7 +45,16 @@
     "jurisdiction": "ID",
     "topic": "documents",
     "checked_on": "2026-12-12",
-    "text": "Dalam alur PEB yang mewajibkan unggahan dokumen pelengkap, invoice dan packing list harus diunggah. Sistem CEISA memeriksa kelengkapan sebelum PEB dapat diproses. Pastikan invoice dan daftar kemasan konsisten dengan barang yang dikirim."
+    "text": "Dalam alur PEB yang mewajibkan unggahan dokumen pelengkap, invoice dan packing list harus diunggah. Sistem CEISA memeriksa kelengkapan sebelum PEB dapat diproses. Pastikan invoice dan daftar kemasan konsisten dengan barang yang dikirim.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   },
   {
     "id": "JP-FOOD-01",
@@ -37,7 +64,16 @@
     "jurisdiction": "JP",
     "topic": "food safety",
     "checked_on": "2026-12-12",
-    "text": "Pasal 27 Food Sanitation Act mengharuskan importir pangan untuk penjualan atau penggunaan bisnis di Jepang mengajukan import notification untuk setiap pemasukan. Notifikasi diajukan ke quarantine station MHLW yang berwenang. Barang untuk penggunaan pribadi tidak termasuk kewajiban tersebut. Food import notification adalah tanggung jawab importir."
+    "text": "Pasal 27 Food Sanitation Act mengharuskan importir pangan untuk penjualan atau penggunaan bisnis di Jepang mengajukan import notification untuk setiap pemasukan. Notifikasi diajukan ke quarantine station MHLW yang berwenang. Barang untuk penggunaan pribadi tidak termasuk kewajiban tersebut. Food import notification adalah tanggung jawab importir.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   },
   {
     "id": "JP-FOOD-02",
@@ -47,7 +83,16 @@
     "jurisdiction": "JP",
     "topic": "food safety",
     "checked_on": "2026-12-12",
-    "text": "Petugas keamanan pangan menilai informasi produk, negara asal, produsen, bahan, metode pengolahan dan aditif. Pemeriksaan fisik atau laboratorium dapat diperlukan berdasarkan penilaian. Hasil yang memenuhi ketentuan memungkinkan prosedur impor dilanjutkan. Konsultasikan kebutuhan pemeriksaan spesifik dengan quarantine station."
+    "text": "Petugas keamanan pangan menilai informasi produk, negara asal, produsen, bahan, metode pengolahan dan aditif. Pemeriksaan fisik atau laboratorium dapat diperlukan berdasarkan penilaian. Hasil yang memenuhi ketentuan memungkinkan prosedur impor dilanjutkan. Konsultasikan kebutuhan pemeriksaan spesifik dengan quarantine station.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   },
   {
     "id": "JP-PLANT-01",
@@ -57,7 +102,16 @@
     "jurisdiction": "JP",
     "topic": "plant quarantine",
     "checked_on": "2026-12-12",
-    "text": "Panduan MAFF menyebut biji kopi mentah (unroasted coffee beans) sebagai contoh tumbuhan yang dapat dikecualikan dari penyertaan sertifikat fitosanitari apabila memenuhi kondisi pengeringan atau pemrosesan yang ditetapkan dan bukan untuk budidaya, pupuk, pakan atau bahan produksi pertanian/kehutanan. Pengecualian sertifikat bukan pengecualian otomatis dari pemeriksaan impor. Ketentuan negara asal tetap perlu diperiksa."
+    "text": "Panduan MAFF menyebut biji kopi mentah (unroasted coffee beans) sebagai contoh tumbuhan yang dapat dikecualikan dari penyertaan sertifikat fitosanitari apabila memenuhi kondisi pengeringan atau pemrosesan yang ditetapkan dan bukan untuk budidaya, pupuk, pakan atau bahan produksi pertanian/kehutanan. Pengecualian sertifikat bukan pengecualian otomatis dari pemeriksaan impor. Ketentuan negara asal tetap perlu diperiksa.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   },
   {
     "id": "JP-PLANT-02",
@@ -67,6 +121,15 @@
     "jurisdiction": "JP",
     "topic": "plant quarantine",
     "checked_on": "2026-12-12",
-    "text": "Pengecualian sertifikat tidak mengizinkan pemasukan barang yang dilarang. Produk tumbuhan yang tidak termasuk objek karantina tetap mengikuti cakupan pengecualian yang telah berlaku. Pastikan kondisi dan tujuan penggunaan produk dengan Plant Protection Station; jangan menyimpulkan semua kopi bebas karantina."
+    "text": "Pengecualian sertifikat tidak mengizinkan pemasukan barang yang dilarang. Produk tumbuhan yang tidak termasuk objek karantina tetap mengikuti cakupan pengecualian yang telah berlaku. Pastikan kondisi dan tujuan penggunaan produk dengan Plant Protection Station; jangan menyimpulkan semua kopi bebas karantina.",
+    "scope": {
+      "origin": "ID",
+      "destination": "JP",
+      "product": "coffee"
+    },
+    "version": "curated-1",
+    "effective_from": null,
+    "effective_until": null,
+    "review_status": "curated_unverified_effectivity"
   }
 ]

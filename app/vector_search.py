@@ -62,9 +62,12 @@ def replace_index(sources, vectors):
     return digest
 
 
-def dense_search(query_vector, sources, limit=10, minimum_similarity=0.55):
+def dense_search(query_vector, sources, limit=10, minimum_similarity=0.55, eligible_ids=None):
     digest = corpus_hash(sources)
     params = {"hash":digest,"model":MODEL_ID,"q":vector_literal(query_vector),"limit":max(1,min(int(limit),50))}
+    params["eligible"] = list(eligible_ids) if eligible_ids is not None else [s["id"] for s in sources]
+    if not params["eligible"]:
+        return []
     with storage.engine().connect() as conn:
         with conn.begin():
             # Ensure index freshness and query see a consistent snapshot.
@@ -77,6 +80,7 @@ def dense_search(query_vector, sources, limit=10, minimum_similarity=0.55):
             rows = conn.execute(text("""
                 SELECT source_id, 1 - (embedding <=> CAST(:q AS vector)) AS similarity
                 FROM regulation_vectors WHERE corpus_hash=:hash AND model_id=:model
+                AND source_id = ANY(CAST(:eligible AS text[]))
                 ORDER BY embedding <=> CAST(:q AS vector), source_id
                 LIMIT :limit
             """), params).mappings().all()
@@ -91,14 +95,18 @@ def fuse(lexical_ids, dense_ids, top_k=3, constant=60):
     return sorted(scores.items(),key=lambda item:(-item[1],item[0]))[:top_k]
 
 
-def select_evidence(question, sources, lexical, top_k=3):
+def select_evidence(question, sources, lexical, top_k=3, eligible_ids=None):
     hits = lexical()
+    if eligible_ids is not None:
+        hits = [h for h in hits if h['id'] in eligible_ids]
+        if not eligible_ids:
+            return [], 'filtered_empty'
     if requested_mode() == "lexical":
         return hits, "lexical"
     if storage.backend_name() != "postgresql":
         return hits, "lexical_fallback"
     try:
-        dense = dense_search(embed([question])[0],sources)
+        dense = dense_search(embed([question])[0],sources,eligible_ids=eligible_ids)
         indexed = {s["id"]:s for s in sources}
         ranked = fuse([h["id"] for h in hits],[sid for sid,_ in dense],top_k)
         return [{**indexed[sid],"score":round(score,6),"score_type":"rrf"} for sid,score in ranked], "hybrid"
