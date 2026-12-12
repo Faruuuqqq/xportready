@@ -6,6 +6,8 @@ on:
       - '.github/workflows/release-checks.yml'
       - 'benchmarks/**'
       - 'app/main.py'
+      - 'app/request_pipeline.py'
+      - '**/Dockerfile'
       - 'compose*.yaml'
       - 'infrastructure/**'
 permissions:
