@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit
 import httpx
 from fastapi import APIRouter,HTTPException
+from pydantic import BaseModel,Field
 from sqlalchemy import text
 from app import storage,regulatory_search
 
@@ -100,10 +101,56 @@ def project_watch(pid:str):
             """),{"url":url}).mappings().all()
             item={"url":url,"source_ids":[s["id"] for s in sources],"authority":sources[0]["authority"],
                   "status":"not_checked","observed_at":None,"last_seen_at":None,"diff":[]}
+            check=conn.execute(text("""
+                SELECT outcome,trigger,error_type,checked_at FROM regulation_checks
+                WHERE source_url=:url ORDER BY id DESC LIMIT 1
+            """),{"url":url}).mappings().one_or_none()
+            item["last_check"]=dict(check) if check else None
+            item["review"]=None
+            item["observation_id"]=None
             if rows:
                 latest=rows[0]
+                item["observation_id"]=latest["id"]
+                review=conn.execute(text("""
+                    SELECT note,reviewed_at FROM regulation_reviews
+                    WHERE project_id=:pid AND observation_id=:oid
+                """),{"pid":pid,"oid":latest["id"]}).mappings().one_or_none()
+                item["review"]=dict(review) if review else None
                 item.update(status="change_detected" if latest["previous_id"] else "baseline",
                             observed_at=latest["observed_at"],last_seen_at=latest["last_seen_at"],content_hash=latest["content_hash"])
                 if len(rows)>1:item["diff"]=change_excerpt(rows[1]["normalized_text"],latest["normalized_text"])
             results.append(item)
     return {"enabled":True,"sources":results,"notice":"Perubahan teks halaman bukan bukti perubahan hukum. Corpus tidak diperbarui otomatis. Tinjau sumber resmi."}
+
+
+class WatchReview(BaseModel):
+    note:str=Field(min_length=1,max_length=1500)
+
+@router.post("/{pid}/regulation-watch/{oid}/review")
+def review_observation(pid:str,oid:int,body:WatchReview):
+    if storage.backend_name()!="postgresql":
+        raise HTTPException(503,"Regulation review requires PostgreSQL")
+    note=body.note.strip()
+    if not note:raise HTTPException(422,"Catatan review wajib diisi")
+    from app.main import SOURCES
+    with storage.engine().begin() as conn:
+        p=conn.execute(text("""
+            SELECT payload FROM projects WHERE id=:pid
+            AND owner_id IS NOT DISTINCT FROM CAST(:owner AS text) FOR UPDATE
+        """),{"pid":pid,"owner":storage.current_owner.get()}).scalar_one_or_none()
+        if p is None:raise HTTPException(404,"Project tidak ditemukan")
+        obs=conn.execute(text("""
+            SELECT source_url,previous_id FROM regulation_observations WHERE id=:oid
+        """),{"oid":oid}).mappings().one_or_none()
+        eligible={s["url"] for s in SOURCES if regulatory_search.eligibility(s,p)}
+        if not obs or obs["source_url"] not in eligible or not obs["previous_id"]:
+            raise HTTPException(404,"Perubahan tidak ditemukan")
+        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:url))"),{"url":obs["source_url"]})
+        latest=conn.execute(text("SELECT max(id) FROM regulation_observations WHERE source_url=:url"),{"url":obs["source_url"]}).scalar_one()
+        if latest!=oid:raise HTTPException(409,"Snapshot sudah berubah; refresh terlebih dahulu")
+        result=conn.execute(text("""
+          INSERT INTO regulation_reviews(project_id,observation_id,reviewer_id,note)
+          VALUES(:pid,:oid,:owner,:note) ON CONFLICT DO NOTHING RETURNING note,reviewed_at
+        """),{"pid":pid,"oid":oid,"owner":storage.current_owner.get(),"note":note}).mappings().one_or_none()
+        if not result:raise HTTPException(409,"Perubahan sudah direview")
+        return dict(result)

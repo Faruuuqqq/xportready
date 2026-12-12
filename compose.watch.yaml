@@ -1,0 +1,25 @@
+# Requires compose.postgres.yaml and compose.jobs.yaml.
+# Live fetching requires explicit operator approval of source IDs.
+services:
+  watch-worker:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment: &watch-env
+      DATABASE_URL: postgresql+psycopg://xportready:${POSTGRES_PASSWORD:-local-development-only}@db:5432/xportready
+      CELERY_BROKER_URL: redis://redis:6379/0
+      XPORTREADY_WATCH_ENABLED: ${XPORTREADY_WATCH_ENABLED:-false}
+      XPORTREADY_WATCH_SOURCE_IDS: ${XPORTREADY_WATCH_SOURCE_IDS:-}
+    command: ["sh", "-c", "python -m scripts.wait_for_watch && exec celery -A app.tasks:celery_app worker -Q regulation-watch --loglevel=INFO --concurrency=1 --uid=nobody"]
+  watch-scheduler:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    environment: *watch-env
+    command: ["sh", "-c", "python -m scripts.wait_for_watch && exec celery -A app.tasks:celery_app beat --loglevel=INFO --schedule=/tmp/watch-beat"]

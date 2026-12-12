@@ -20,7 +20,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=json.loads((ROOT/'data/regulations.json').read_text())
 BY_ID={s['id']:s for s in SOURCES}
-app=FastAPI(title='ExportReady',version='0.6.0',description='Local export readiness prototype; not official clearance or legal advice.')
+app=FastAPI(title='ExportReady',version='0.7.0',description='Local export readiness prototype; not official clearance or legal advice.')
 app.include_router(auth.router)
 app.include_router(document_jobs.router)
 app.include_router(assessments.router)

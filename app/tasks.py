@@ -54,3 +54,15 @@ def process_document(self,jid,attempt):
         finish(jid,attempt,token,"failed",error="Document extraction failed")
         return
     finish(jid,attempt,token,"succeeded",result=parsed)
+
+
+from app.watch_scheduler import schedule_entries
+celery_app.conf.timezone="UTC"
+celery_app.conf.beat_schedule=schedule_entries()
+celery_app.conf.task_routes={"xportready.check_regulation_source":{"queue":"regulation-watch"}}
+
+@celery_app.task(name="xportready.check_regulation_source",soft_time_limit=45,time_limit=60)
+def check_regulation_source(source_id):
+    from app.main import SOURCES
+    from app.watch_scheduler import check_source
+    return check_source(source_id,SOURCES)
