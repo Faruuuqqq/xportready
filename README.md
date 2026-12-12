@@ -4,7 +4,7 @@
 
 A local, single-user portfolio prototype combining contextual export checklists, source-grounded retrieval, and deterministic document comparison. It is not a legal advisory service, regulatory certification, or export clearance.
 
-## What works in v0.2 (database and optional vector retrieval)
+## What works in v0.3 (Next.js workspace)
 
 - Four six-digit coffee HS-code candidates from roast and decaffeination attributes.
 - Seven-item contextual checklist with authority, owner, source and user-recorded progress.
@@ -14,9 +14,21 @@ A local, single-user portfolio prototype combining contextual export checklists,
 - Seven curated public-source summaries with authority, jurisdiction, topic, review date and URL.
 - Offline TF-IDF retrieval, source citations and an abstention path. Optional multilingual sentence-transformer embeddings stored in pgvector with cosine search and reciprocal rank fusion.
 - Optional Gemini generation using retrieved evidence, with extractive fallback.
-- Responsive Indonesian-language dashboard, JSON report, OpenAPI and Docker setup.
+- Typed Next.js 16/React workspace with responsive dashboard, checklist, document review, AI advisor, login and source library; legacy dashboard remains available. JSON report, OpenAPI and Docker setup.
 
-## Quick start
+## Next.js workspace (recommended)
+
+Run the typed frontend with the existing FastAPI backend:
+
+```bash
+docker compose -f compose.yaml -f compose.postgres.yaml -f compose.auth.yaml -f compose.frontend.yaml up --build
+```
+
+Open **http://localhost:3000**. Register a synthetic demo account. To enable hybrid retrieval, add `-f compose.hybrid.yaml` before the auth/frontend overlays. The frontend overlay sets the allowed mutation Origin to localhost:3000 and preserves same-origin cookies through a Next.js API rewrite. With that overlay, use the Next.js workspace for authenticated mutations rather than the legacy dashboard at port 8000. For local development without Docker, start the Python backend at 127.0.0.1:8000, then run `npm install` and `npm run dev` in `frontend/`. If auth is enabled, configure the backend Origin to http://localhost:3000 and local HTTP cookie settings. Node.js 22 recommended. The API target is configured by API_UPSTREAM at build time for the container.
+
+The UI is a local prototype, not a hardened public deployment.
+
+## Quick start (legacy dashboard)
 
 Python 3.11+:
 
@@ -92,7 +104,7 @@ Without a key, the advisor presents retrieved evidence rather than pretending to
 
 ```mermaid
 flowchart TD
-  UI[Browser dashboard] --> API[FastAPI]
+  UI[Next.js workspace or legacy dashboard] --> API[FastAPI]
   API --> DB[(SQLite or PostgreSQL)]
   API --> Rules[Conditional checklist and HS rules]
   API --> Doc[PDF/TXT extraction]
@@ -121,10 +133,14 @@ Historical v0.1 local verification: nine API tests passed and JavaScript syntax 
 |---|---|---|
 | v0.1 | Local assessment, documents, retrieval, tests | Implemented |
 | v0.2 | PostgreSQL, pgvector, migrations, optional account isolation | Implemented; organization RBAC pending |
-| v0.3 | Optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented opt-in; model evaluation and legal version tracking pending |
+| v0.3 | Next.js workspace, optional multilingual embeddings, hybrid search, corpus-hash freshness | Implemented; learned model evaluation and legal version tracking pending |
 | v0.4 | OCR, object storage, Redis/Celery jobs and extraction evidence | Planned |
 | v0.5 | Controlled LangGraph workflows and human approval | Planned |
 | v1.0 | Independent evaluation, security hardening, cloud deployment and observability | Planned |
+
+## Frontend checks
+
+From `frontend/`, run `npm install`, `npm run typecheck`, `npm run build`, `npx playwright install chromium`, and `npm run test:e2e` (Python backend dependencies also required). The browser test starts a dedicated local FastAPI/SQLite instance and verifies project creation, checklist update, document upload, citation retrieval and report download. Do not run it against real customer data. A committed npm lockfile is still pending.
 
 ## Limitations
 

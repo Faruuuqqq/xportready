@@ -1,0 +1,21 @@
+# Add after the other overlays. The legacy API remains on localhost:8000.
+services:
+  web:
+    environment:
+      XPORTREADY_ORIGIN: http://localhost:3000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_UPSTREAM: http://web:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      web:
+        condition: service_healthy

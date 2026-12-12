@@ -1,0 +1,33 @@
+import {test,expect} from "@playwright/test";
+
+test("export preparation flow connects to actual API",async({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:"＋ Proyek baru"}).click();
+  const dialog=page.getByRole("dialog");
+  const name="E2E Coffee "+Date.now();
+  await dialog.getByLabel("Nama proyek").fill(name);
+  await dialog.getByLabel("Dikeringkan?").selectOption("yes");
+  await dialog.getByRole("button",{name:"Buat proyek →"}).click();
+  await expect(page.getByRole("heading",{name,exact:true})).toBeVisible();
+  await expect(page.getByText("0901.11",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Requirements"}).click();
+  await page.getByLabel("Status Commercial invoice").selectOption("documented");
+  await expect(page.getByText("14% terdokumentasi")).toBeVisible();
+  await page.getByRole("button",{name:"Documents"}).click();
+  const text=(kg:number)=>Buffer.from("Exporter: Demo Coffee\nDestination: Japan\nProduct: Arabica\nNet weight: "+kg+" kg");
+  await page.getByLabel("File invoice").setInputFiles({name:"invoice.txt",mimeType:"text/plain",buffer:text(500)});
+  await page.getByRole("button",{name:"Unggah & ekstrak"}).first().click();
+  await expect(page.getByText("invoice.txt",{exact:true})).toBeVisible();
+  await page.getByLabel("File packing").setInputFiles({name:"packing.txt",mimeType:"text/plain",buffer:text(480)});
+  await page.getByRole("button",{name:"Unggah & ekstrak"}).last().click();
+  await expect(page.getByText("Invoice: 500 | Packing list: 480",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"AI Advisor"}).click();
+  await page.getByLabel("Pertanyaan").fill("Apakah kopi mentah membutuhkan sertifikat fitosanitari?");
+  await page.getByRole("button",{name:"Cari bukti & jawab →"}).click();
+  await expect(page.getByText("Retrieval: lexical",{exact:true})).toBeVisible();
+  await expect(page.getByText(/JP-PLANT-01 ·/).first()).toBeVisible();
+  await page.getByRole("button",{name:"Overview"}).click();
+  const download=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Unduh laporan JSON"}).click();
+  expect((await download).suggestedFilename()).toBe("xportready-report.json");
+});
